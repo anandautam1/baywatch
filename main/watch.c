@@ -1,5 +1,6 @@
 #include "watch.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "camera.h"
@@ -13,11 +14,16 @@
 
 static const char *TAG = "lifeguard";
 
-/* Frames are decoded at 1/8 scale: QVGA -> 40x30, VGA -> 80x60. */
-static uint8_t s_rgb[MOTION_MAX_PIXELS * 2];
+/* Frames are decoded at 1/8 scale (VGA -> 80x60, SVGA -> 100x75), then
+ * averaged over k x k boxes until they fit the detector (SVGA -> 50x37).
+ * The decode buffer is sized from the first frame. */
+static uint8_t *s_rgb;
+static size_t s_rgb_size;
+static uint8_t s_box = 1;
 static uint8_t s_gray[MOTION_MAX_PIXELS];
 static motion_detector_t s_det;
 static bool s_det_ready;
+static volatile bool s_relearn;
 
 static SemaphoreHandle_t s_status_lock;
 static watch_status_t s_status;
@@ -45,12 +51,26 @@ static void record(const motion_result_t *r)
 
 static bool analyse(camera_fb_t *fb, motion_result_t *r)
 {
-    const uint16_t w = fb->width / 8, h = fb->height / 8;
-    if ((uint32_t)w * h > MOTION_MAX_PIXELS) {
+    const uint16_t dw = fb->width / 8, dh = fb->height / 8;  /* decoded size */
+    if (!s_rgb) {
+        s_rgb_size = (size_t)dw * dh * 2;
+        s_rgb = malloc(s_rgb_size);
+        if (!s_rgb) {
+            ESP_LOGE(TAG, "no RAM for a %ux%u thumbnail", dw, dh);
+            return false;
+        }
+        s_box = motion_box_factor(dw, dh);
+    }
+    if ((size_t)dw * dh * 2 > s_rgb_size || s_box == 0) {
+        return false;  /* frame size changed under us; skip */
+    }
+    if (!jpg2rgb565_bounded(fb->buf, fb->len, s_rgb, s_rgb_size, JPEG_IMAGE_SCALE_1_8)) {
         return false;
     }
-    if (!jpg2rgb565_bounded(fb->buf, fb->len, s_rgb, sizeof(s_rgb), JPEG_IMAGE_SCALE_1_8)) {
-        return false;
+    const uint16_t w = dw / s_box, h = dh / s_box;
+    if (s_relearn) {
+        s_relearn = false;
+        s_det_ready = false;  /* keeps the event count in s_status */
     }
     if (!s_det_ready) {
         const motion_config_t cfg = {
@@ -64,13 +84,15 @@ static bool analyse(camera_fb_t *fb, motion_result_t *r)
             .warmup_frames = (uint16_t)(6000 / CONFIG_BAYWATCH_MOTION_INTERVAL_MS + 1),
             .confirm_frames = 2,
         };
+        const uint32_t events = s_det.events;
         s_det_ready = motion_init(&s_det, &cfg);
+        s_det.events = events;
         if (!s_det_ready) {
             return false;
         }
         ESP_LOGI(TAG, "on duty: watching %ux%u thumbnails", w, h);
     }
-    motion_rgb565le_to_gray(s_rgb, s_gray, (size_t)w * h);
+    motion_rgb565le_to_gray_boxed(s_rgb, dw, dh, s_box, s_gray);
     return motion_update(&s_det, s_gray, r);
 }
 
@@ -117,4 +139,9 @@ void watch_get_status(watch_status_t *out)
     xSemaphoreTake(s_status_lock, portMAX_DELAY);
     *out = s_status;
     xSemaphoreGive(s_status_lock);
+}
+
+void watch_relearn(void)
+{
+    s_relearn = true;
 }

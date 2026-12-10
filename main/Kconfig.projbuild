@@ -27,6 +27,44 @@ menu "Baywatch"
                 Reachable as http://<hostname>.local on networks with mDNS.
     endmenu
 
+    menu "Camera"
+        choice BAYWATCH_FRAME_SIZE
+            prompt "Resolution"
+            default BAYWATCH_FRAME_VGA
+            help
+                Without PSRAM the JPEG frame buffer (width*height/5 bytes) must
+                share internal RAM with Wi-Fi: VGA is the largest that leaves
+                enough (measured: ~72 KB free at VGA; at SVGA only ~24 KB and
+                the stream stalls). Without PSRAM, anything above VGA runs
+                at VGA. If a buffer cannot be allocated, the camera steps down
+                one size at a time until it fits, and logs that it did.
+
+            config BAYWATCH_FRAME_QVGA
+                bool "QVGA 320x240"
+            config BAYWATCH_FRAME_VGA
+                bool "VGA 640x480"
+            config BAYWATCH_FRAME_SVGA
+                bool "SVGA 800x600 (PSRAM)"
+            config BAYWATCH_FRAME_XGA
+                bool "XGA 1024x768 (PSRAM)"
+            config BAYWATCH_FRAME_HD
+                bool "HD 1280x720 (PSRAM)"
+            config BAYWATCH_FRAME_SXGA
+                bool "SXGA 1280x1024 (PSRAM)"
+            config BAYWATCH_FRAME_UXGA
+                bool "UXGA 1600x1200 (PSRAM)"
+        endchoice
+
+        config BAYWATCH_JPEG_QUALITY
+            int "JPEG quality (lower is better, 4-63)"
+            range 4 63
+            default 12
+            help
+                Lower numbers give sharper but larger frames. Very low values
+                can overflow the frame buffer on detailed scenes (frames get
+                dropped), especially without PSRAM.
+    endmenu
+
     menu "Motion detection"
         config BAYWATCH_MOTION_PIXEL_THRESHOLD
             int "Per-pixel change threshold (1-255)"

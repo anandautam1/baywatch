@@ -11,7 +11,7 @@ Native ESP-IDF firmware, built in Docker, with host unit tests and CI.
 | | |
 |---|---|
 | Board | M5Stack M5Cam: ESP32-D0WDQ6, 4 MB flash, OV2640 |
-| Live view | MJPEG, 320×240 (640×480 on PSRAM boards), ~19 fps |
+| Live view | MJPEG, 640×480 by default (~6 fps); 320×240 for ~19 fps; up to 1600×1200 with PSRAM |
 | Motion | 1/8-scale thumbnails, adaptive background, light compensation |
 | Wi-Fi | your network, or its own `BAYWATCH-XXXX` access point |
 
@@ -52,9 +52,10 @@ its IP address at boot.
 
 | URL | What |
 |---|---|
-| `http://<ip>/` | Lifeguard tower page: live view, alarm, rescue log |
-| `http://<ip>/status` | JSON: uptime, Wi-Fi, motion counters, recent events |
+| `http://<ip>/` | Lifeguard tower page: live view, alarm, rescue log, flip/mirror |
+| `http://<ip>/status` | JSON: uptime, resolution, orientation, Wi-Fi, motion counters, recent events |
 | `http://<ip>/capture.jpg` | One JPEG snapshot |
+| `http://<ip>/orientation?vflip=1&hmirror=1` | Flip / mirror the image (saved on the device; also buttons on the page) |
 | `http://<ip>:81/stream` | MJPEG stream (its own server, so it never blocks the page) |
 
 ## How the lifeguard watches
@@ -69,12 +70,33 @@ camera ──JPEG──▶ decode at 1/8 scale (40×30) ──▶ grayscale ─�
   on the beach fades into the background.
 - **Light compensation**: the median frame-to-background difference is
   subtracted first, so auto exposure or a cloud is not a swimmer.
+- **Any resolution**: frames are decoded at 1/8 scale and averaged into
+  boxes so the detector always sees at most 80×60 pixels.
 - **Warm-up**: the first 6 s only learn the background while the OV2640
   auto exposure settles.
 - **Confirmation**: motion must show on 2 frames in a row.
 
 Thresholds are in `idf.py menuconfig` → **Baywatch** → *Motion detection*
 (`just menuconfig`).
+
+## Resolution and focus
+
+Set in `just menuconfig` → **Baywatch** → *Camera* (or in `sdkconfig.local`,
+e.g. `CONFIG_BAYWATCH_FRAME_QVGA=y`). Measured on an M5Cam without PSRAM:
+
+| Resolution | Frame buffer | Stream | Free RAM |
+|---|---|---|---|
+| QVGA 320×240 | 15 KB | ~19 fps | ~118 KB |
+| VGA 640×480 (default) | 61 KB | ~6 fps | ~72 KB |
+| SVGA 800×600 | 96 KB | stalls (frame buffer overflow) | ~24 KB |
+
+Without PSRAM, anything above VGA runs at VGA. Boards with PSRAM
+(`just build-psram`) can go up to UXGA 1600×1200.
+
+The OV2640 has a **fixed-focus lens**: it cannot autofocus. If the picture is
+soft, focus it by hand: unscrew the lens a little at a time, watching the
+live view (it may be held by a dab of glue; break that gently first).
+Counter-clockwise focuses farther away.
 
 ## Board revisions
 

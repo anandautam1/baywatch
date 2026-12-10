@@ -35,7 +35,9 @@
   li { padding: 4px 0; border-bottom: 1px dashed #ddd; }
   .muted { color: #888; }
   a.btn { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 6px; background: var(--sun);
-          color: var(--ink); text-decoration: none; font-weight: 700; }
+          color: var(--ink); text-decoration: none; font-weight: 700; border: 0; font: inherit;
+          font-weight: 700; cursor: pointer; }
+  button.btn.on { background: var(--red); color: #fff; }
 </style>
 </head>
 <body>
@@ -51,6 +53,8 @@
     <img id="cam" alt="Live view from the tower">
     <div id="alarm">&#x1F6A8; SWIMMER SPOTTED &#x1F6A8;</div>
     <a class="btn" href="/capture.jpg" download="baywatch.jpg">Snapshot</a>
+    <button class="btn" id="vflip" type="button">Flip &#x2195;</button>
+    <button class="btn" id="hmirror" type="button">Mirror &#x2194;</button>
   </section>
   <section class="card">
     <h2>Activity in the bay</h2>
@@ -75,6 +79,7 @@
     try {
       const s = await (await fetch("/status", { cache: "no-store" })).json();
       const m = s.motion;
+      orient = { vflip: s.vflip, hmirror: s.hmirror }; showOrient();
       $("events").textContent = m.events;
       $("frames").textContent = m.frames;
       $("uptime").textContent = dur(s.uptime_s);
@@ -89,6 +94,18 @@
         : '<li class="muted">Calm waters so far.</li>';
     } catch (e) { $("board").textContent = "tower unreachable"; }
   }
+  let orient = { vflip: false, hmirror: false };
+  async function setOrient(key) {
+    const next = { ...orient, [key]: !orient[key] };
+    const r = await fetch(`/orientation?vflip=${+next.vflip}&hmirror=${+next.hmirror}`);
+    if (r.ok) { orient = await r.json(); showOrient(); }
+  }
+  function showOrient() {
+    $("vflip").classList.toggle("on", orient.vflip);
+    $("hmirror").classList.toggle("on", orient.hmirror);
+  }
+  $("vflip").onclick = () => setOrient("vflip");
+  $("hmirror").onclick = () => setOrient("hmirror");
   poll(); setInterval(poll, 1000);
 </script>
 </body>

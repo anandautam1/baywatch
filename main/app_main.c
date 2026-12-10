@@ -7,6 +7,7 @@
 
 #include "camera.h"
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "nvs_flash.h"
 #include "watch.h"
@@ -43,6 +44,8 @@ void app_main(void)
     watch_start();
     ESP_ERROR_CHECK(web_start());
 
+    ESP_LOGI(TAG, "free RAM: %u bytes (largest block %u)", (unsigned)esp_get_free_heap_size(),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
     if (wifi_is_ap()) {
         ESP_LOGI(TAG, "tower ready: join \"%s\" and open http://%s/", wifi_ssid(), wifi_ip());
     } else {

@@ -83,14 +83,50 @@ bool motion_update(motion_detector_t *det, const uint8_t *gray, motion_result_t 
     return true;
 }
 
+static inline uint8_t luma_le(const uint8_t *p)
+{
+    const uint16_t px = (uint16_t)(p[0] | (p[1] << 8));
+    const uint32_t r = ((px >> 11) & 0x1F) * 255u / 31u;
+    const uint32_t g = ((px >> 5) & 0x3F) * 255u / 63u;
+    const uint32_t b = (px & 0x1F) * 255u / 31u;
+    /* BT.601 luma in fixed point: 0.299 R + 0.587 G + 0.114 B */
+    return (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
+}
+
 void motion_rgb565le_to_gray(const uint8_t *rgb565, uint8_t *gray, size_t n)
 {
     for (size_t i = 0; i < n; i++) {
-        const uint16_t px = (uint16_t)(rgb565[2 * i] | (rgb565[2 * i + 1] << 8));
-        const uint32_t r = ((px >> 11) & 0x1F) * 255u / 31u;
-        const uint32_t g = ((px >> 5) & 0x3F) * 255u / 63u;
-        const uint32_t b = (px & 0x1F) * 255u / 31u;
-        /* BT.601 luma in fixed point: 0.299 R + 0.587 G + 0.114 B */
-        gray[i] = (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
+        gray[i] = luma_le(&rgb565[2 * i]);
+    }
+}
+
+uint8_t motion_box_factor(uint16_t w, uint16_t h)
+{
+    if (w == 0 || h == 0) {
+        return 0;
+    }
+    uint8_t k = 1;
+    while ((uint32_t)(w / k) * (uint32_t)(h / k) > MOTION_MAX_PIXELS) {
+        k++;
+    }
+    return k;
+}
+
+void motion_rgb565le_to_gray_boxed(const uint8_t *rgb565, uint16_t w, uint16_t h, uint8_t k,
+                                   uint8_t *gray)
+{
+    const uint16_t ow = w / k, oh = h / k;
+    const uint32_t area = (uint32_t)k * k;
+    for (uint16_t oy = 0; oy < oh; oy++) {
+        for (uint16_t ox = 0; ox < ow; ox++) {
+            uint32_t sum = 0;
+            for (uint8_t dy = 0; dy < k; dy++) {
+                const uint8_t *row = rgb565 + 2u * ((uint32_t)(oy * k + dy) * w + (uint32_t)ox * k);
+                for (uint8_t dx = 0; dx < k; dx++) {
+                    sum += luma_le(row + 2u * dx);
+                }
+            }
+            gray[(uint32_t)oy * ow + ox] = (uint8_t)(sum / area);
+        }
     }
 }

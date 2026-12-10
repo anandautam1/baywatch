@@ -65,6 +65,15 @@ bool motion_update(motion_detector_t *det, const uint8_t *gray, motion_result_t 
  * brightness changes. */
 void motion_rgb565le_to_gray(const uint8_t *rgb565, uint8_t *gray, size_t n);
 
+/* Smallest box factor k (1, 2, 3, ...) so that (w/k) * (h/k) fits in
+ * MOTION_MAX_PIXELS. Returns 0 if w or h is 0. */
+uint8_t motion_box_factor(uint16_t w, uint16_t h);
+
+/* Little-endian RGB565 image (w x h) to luma, averaged over k x k boxes.
+ * Output is (w/k) x (h/k); leftover edge pixels are dropped. k >= 1. */
+void motion_rgb565le_to_gray_boxed(const uint8_t *rgb565, uint16_t w, uint16_t h, uint8_t k,
+                                   uint8_t *gray);
+
 #ifdef __cplusplus
 }
 #endif
