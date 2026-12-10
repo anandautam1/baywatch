@@ -171,6 +171,13 @@ ci/sdkconfig.psram       config overlay for PSRAM boards
 .github/workflows/ci.yml host tests + firmware build matrix
 ```
 
+## 📚 Docs
+
+The full story, every technical decision and the studies behind them live at
+**<https://anandautam1.github.io/baywatch/>** (sources in [`docs/`](docs/),
+built with Sphinx on Python 3.15: `just docs`). AI assistants: start with
+[`AGENTS.md`](AGENTS.md).
+
 ## 🤝 Contributing
 
 `main` is protected: every change goes through a pull request with green CI

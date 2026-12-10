@@ -1,0 +1,29 @@
+# Baywatch
+
+> ESP-IDF firmware for the M5Stack M5Cam (ESP32 + OV2640, no PSRAM) that
+> streams a garage bay over Wi-Fi and raises an alarm on movement. "Bay" means
+> garage bay, not a beach. Built in Docker, flashed from the host, protected
+> main branch with CI. Docs are Markdown sources in docs/ of
+> https://github.com/anandautam1/baywatch
+
+## Start here
+- [Overview](overview.html): what it is, constraints (no PSRAM, ~135 KB RAM for camera + rest)
+- [Architecture](architecture.html): boot, tasks, camera lock, memory and socket budget
+- [Decision records](decisions/index.html): every technical choice with evidence
+- [Roadmap](roadmap.html): done, planned, open questions for the owner
+
+## Reference
+- [Hardware](hardware.html): measured board facts, pin maps, free GPIOs, LED
+- [Motion detection](motion.html): algorithm, byte-order lesson, tests
+- [Web API](web-api.html): endpoints and /status JSON
+- [Configuration](configuration.html): Kconfig options, sdkconfig.local, NVS keys
+- [Software factory](software-factory.html): CI jobs, branch protection, PR flow
+
+## Studies
+- [Resolution](research/resolution.html): QVGA/VGA/SVGA measured without PSRAM
+- [Matter vs HomeKit garage control](research/matter-homekit-garage.html)
+
+## Rules for contributors (human or AI)
+- Every decision, measurement or study goes into docs/ ([how](contributing-docs.html))
+- Never commit Wi-Fi credentials (they live in git-ignored sdkconfig.local)
+- Changes reach main only through a PR with the "CI OK" check green
