@@ -19,7 +19,11 @@ CONFIG_OV7725_SUPPORT=n
 CONFIG_OV3660_SUPPORT=n
 CONFIG_OV5640_SUPPORT=n
 
-# HTTP server: room for the stream handler
+# Sockets: two HTTP servers (page + stream), mDNS and browser keep-alive.
+# The default of 10 ran out with one browser open (accept errno 23).
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# HTTP server
 CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
 
 # Logging

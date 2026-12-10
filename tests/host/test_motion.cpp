@@ -215,6 +215,55 @@ TEST(Rgb565, ConvertsPrimariesToLuma)
     EXPECT_GT(g[2], g[4]);
 }
 
+TEST(BoxFactor, PicksSmallestFactorThatFits)
+{
+    EXPECT_EQ(motion_box_factor(40, 30), 1);    // QVGA / 8
+    EXPECT_EQ(motion_box_factor(80, 60), 1);    // VGA / 8: exactly 4800
+    EXPECT_EQ(motion_box_factor(100, 75), 2);   // SVGA / 8 -> 50x37
+    EXPECT_EQ(motion_box_factor(128, 96), 2);   // XGA / 8 -> 64x48
+    EXPECT_EQ(motion_box_factor(160, 90), 2);   // HD / 8 -> 80x45
+    EXPECT_EQ(motion_box_factor(200, 150), 3);  // UXGA / 8 -> 66x50
+    EXPECT_EQ(motion_box_factor(0, 10), 0);
+    for (uint16_t w : {40, 80, 100, 128, 160, 200}) {
+        for (uint16_t h : {30, 60, 75, 90, 96, 128, 150}) {
+            const uint8_t k = motion_box_factor(w, h);
+            EXPECT_LE((w / k) * (h / k), MOTION_MAX_PIXELS) << w << "x" << h;
+        }
+    }
+}
+
+TEST(BoxFactor, BoxedGrayAveragesAndDropsEdges)
+{
+    // 5x3 image, k = 2 -> 2x1 output; column 4 and row 2 are dropped.
+    // Left box: two white (0xFFFF) + two black -> ~127; right box: all white.
+    const uint16_t px[3][5] = {
+        {0xFFFF, 0x0000, 0xFFFF, 0xFFFF, 0x0000},
+        {0x0000, 0xFFFF, 0xFFFF, 0xFFFF, 0x0000},
+        {0x0000, 0x0000, 0x0000, 0x0000, 0x0000},
+    };
+    uint8_t rgb[3 * 5 * 2];
+    for (int y = 0; y < 3; y++) {
+        for (int x = 0; x < 5; x++) {
+            rgb[2 * (y * 5 + x)] = (uint8_t)(px[y][x] & 0xFF);
+            rgb[2 * (y * 5 + x) + 1] = (uint8_t)(px[y][x] >> 8);
+        }
+    }
+    uint8_t g[2] = {0, 0};
+    motion_rgb565le_to_gray_boxed(rgb, 5, 3, 2, g);
+    EXPECT_NEAR(g[0], 127, 1);
+    EXPECT_GE(g[1], 254);
+}
+
+TEST(BoxFactor, BoxOfOneMatchesPlainConversion)
+{
+    uint8_t rgb[8 * 2];
+    for (int i = 0; i < 16; i++) rgb[i] = (uint8_t)(i * 37);
+    uint8_t a[8], b[8];
+    motion_rgb565le_to_gray(rgb, a, 8);
+    motion_rgb565le_to_gray_boxed(rgb, 4, 2, 1, b);
+    for (int i = 0; i < 8; i++) EXPECT_EQ(a[i], b[i]);
+}
+
 TEST(Rgb565, GreenLsbNoiseIsSmall)
 {
     // Regression: one LSB of green noise must stay a ~1-level luma change

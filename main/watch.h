@@ -17,3 +17,6 @@ typedef struct {
 /* Start the lifeguard: a task that checks frames for motion. */
 void watch_start(void);
 void watch_get_status(watch_status_t *out);
+
+/* Forget the background (e.g. after flipping the image) and warm up again. */
+void watch_relearn(void);
