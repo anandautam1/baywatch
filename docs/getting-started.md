@@ -41,6 +41,7 @@ See {doc}`decisions/0008-secrets-in-sdkconfig-local`.
 ## Docs
 
 ```bash
+just model       # check the SysML v2 model and redraw its diagrams (Java 21+, Graphviz)
 just docs        # build this site with Python 3.15 into docs/_build/html
 just docs-serve  # build and serve it on http://localhost:8000
 ```

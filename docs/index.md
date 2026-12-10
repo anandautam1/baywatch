@@ -18,6 +18,7 @@ overview
 getting-started
 hardware
 architecture
+system-model
 motion
 web-api
 configuration

@@ -59,6 +59,10 @@ monitor port:
 # Build, flash and watch the log
 go port: build (flash port) (monitor port)
 
+# Check the SysML v2 model and redraw docs/model/svg (needs Java 21+ and Graphviz)
+model:
+    uv run --no-project --python 3.15 --with-requirements docs/model/requirements.txt python docs/model/render.py
+
 # Build the docs (Sphinx, Python 3.15, warnings are errors) into docs/_build/html
 docs:
     uv run --no-project --python 3.15 --with-requirements docs/requirements.txt sphinx-build -W --keep-going -b html docs docs/_build/html
@@ -69,4 +73,4 @@ docs-serve: docs
 
 # Remove build output (forces a full rebuild)
 clean:
-    rm -rf build build-host docs/_build
+    rm -rf build build-host build-model docs/_build

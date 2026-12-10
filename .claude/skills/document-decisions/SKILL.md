@@ -33,6 +33,7 @@ From the conversation and the diff, list:
 | Study | `docs/research/<topic>.md`, added to the Studies toctree in `docs/index.md` |
 | Endpoint / option / NVS key | `web-api.md`, `configuration.md` |
 | Done or new goal, open question | `roadmap.md` |
+| Parts, ports, states or requirements change | `docs/model/baywatch.sysml`, then `just model` and commit `docs/model/svg/` |
 | New page | also list it in `docs/llms.txt` |
 
 Decision record template: see `docs/contributing-docs.md` (Status, Date,
