@@ -15,6 +15,7 @@ just build        # firmware in Docker (espressif/idf:v5.3.2)
 just test         # host unit tests (GoogleTest)
 just flash PORT   # flash from the host (Docker on macOS has no USB)
 just monitor PORT # serial log
+just model        # check docs/model/baywatch.sysml, redraw its SVGs (Java 21, Graphviz)
 just docs         # Sphinx docs, Python 3.15, warnings are errors
 ```
 

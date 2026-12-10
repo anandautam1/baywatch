@@ -19,6 +19,7 @@ alternatives, and the evidence. Newest last. Format: {doc}`../contributing-docs`
 | 0012 | {doc}`0012-status-led` | accepted, pin unconfirmed |
 | 0013 | {doc}`0013-garage-control-on-a-separate-board` | proposed |
 | 0014 | {doc}`0014-docs-sphinx-pages` | accepted |
+| 0015 | {doc}`0015-sysml-v2-model` | accepted |
 
 ```{toctree}
 :hidden:

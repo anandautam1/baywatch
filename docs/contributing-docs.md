@@ -48,3 +48,4 @@ Measurements, logs, links, PRs.
 - Link sources (datasheets, docs, PRs).
 - Never include secrets (Wi-Fi credentials, tokens).
 - `just docs` must pass: warnings are errors in CI.
+- When the system changes (parts, ports, states, requirements), update `docs/model/baywatch.sysml`, run `just model` and commit the SVGs ({doc}`system-model`).

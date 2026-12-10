@@ -8,3 +8,4 @@ sdkconfig.local
 .DS_Store
 .vscode/
 docs/_build/
+__pycache__/

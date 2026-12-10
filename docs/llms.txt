@@ -9,6 +9,7 @@
 ## Start here
 - [Overview](overview.html): what it is, constraints (no PSRAM, ~135 KB RAM for camera + rest)
 - [Architecture](architecture.html): boot, tasks, camera lock, memory and socket budget
+- [System model](system-model.html): SysML v2 model (docs/model/baywatch.sysml) with diagrams of the hardware, a typical garage, firmware, motion states, requirements
 - [Decision records](decisions/index.html): every technical choice with evidence
 - [Roadmap](roadmap.html): done, planned, open questions for the owner
 

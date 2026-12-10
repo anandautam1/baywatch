@@ -21,7 +21,7 @@ branch ─▶ just test + just build (+ hardware check) ─▶ PR ─▶ CI ─�
 | Host unit tests | GoogleTest on Ubuntu 24.04 with GCC (`-Wall -Wextra -Werror`) |
 | Firmware build (default) | `espressif/idf:v5.3.2`, no PSRAM; fails on warnings in project code |
 | Firmware build (psram) | same, with `ci/sdkconfig.psram` |
-| Docs | Sphinx with Python 3.15, warnings are errors |
+| Docs | SysML v2 model checked and diagrams redrawn (Java 21, Graphviz), then Sphinx with Python 3.15, warnings are errors |
 | **CI OK** | passes only if all of the above pass: the one required check |
 
 Firmware binaries are attached to each run as artifacts. The docs site is

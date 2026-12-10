@@ -1,0 +1,2 @@
+# For docs/model/render.py (just model, CI). The kernel itself is pinned in render.py.
+jupyter_client==8.10.0
