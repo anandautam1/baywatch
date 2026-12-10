@@ -25,7 +25,10 @@ For each frame, against a per-pixel background:
 2. **Count changed pixels** whose compensated difference exceeds
    `pixel_threshold` (default 25).
 3. **Area threshold.** Motion when changed pixels ≥ `area_permille`
-   (default 30 = 3 %) on `confirm_frames` (2) consecutive frames.
+   (default 30 = 3 %) on `confirm_frames` (2) consecutive frames. A single
+   frame over the area sets `over_threshold`; the firmware blinks the LED on
+   that at once, while the event still waits for confirmation
+   ({doc}`decisions/0016-led-fast-trigger`).
 4. **Background update.** Exponential moving average with rate
    1/2^`learn_shift` (default 1/8), always at least one step, so a parked car
    becomes background.

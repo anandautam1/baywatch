@@ -16,10 +16,11 @@ alternatives, and the evidence. Newest last. Format: {doc}`../contributing-docs`
 | 0009 | {doc}`0009-branch-protection-and-ci-gate` | accepted |
 | 0010 | {doc}`0010-noncommercial-license` | accepted |
 | 0011 | {doc}`0011-orientation-in-nvs` | accepted |
-| 0012 | {doc}`0012-status-led` | accepted, pin unconfirmed |
+| 0012 | {doc}`0012-status-led` | accepted, pin being identified |
 | 0013 | {doc}`0013-garage-control-on-a-separate-board` | proposed |
 | 0014 | {doc}`0014-docs-sphinx-pages` | accepted |
 | 0015 | {doc}`0015-sysml-v2-model` | accepted |
+| 0016 | {doc}`0016-led-fast-trigger` | accepted |
 
 ```{toctree}
 :hidden:

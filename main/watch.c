@@ -25,6 +25,7 @@ static uint8_t s_gray[MOTION_MAX_PIXELS];
 static motion_detector_t s_det;
 static bool s_det_ready;
 static volatile bool s_relearn;
+static bool s_was_over;  /* previous frame was over the area threshold */
 
 static SemaphoreHandle_t s_status_lock;
 static watch_status_t s_status;
@@ -81,8 +82,9 @@ static bool analyse(camera_fb_t *fb, motion_result_t *r)
             .area_permille = CONFIG_BAYWATCH_MOTION_AREA_PERMILLE,
             .learn_shift = CONFIG_BAYWATCH_MOTION_LEARN_SHIFT,
             /* The OV2640 auto exposure / white balance needs ~5 s to settle
-             * (measured on an M5Cam); 6 s leaves margin. */
-            .warmup_frames = (uint16_t)(6000 / CONFIG_BAYWATCH_MOTION_INTERVAL_MS + 1),
+             * (measured on an M5Cam); 6 s leaves margin. One check takes the
+             * pause plus ~200 ms (wait for a frame + decode, VGA, measured). */
+            .warmup_frames = (uint16_t)(6000 / (CONFIG_BAYWATCH_MOTION_INTERVAL_MS + 200) + 1),
             .confirm_frames = 2,
         };
         const uint32_t events = s_det.events;
@@ -97,10 +99,26 @@ static bool analyse(camera_fb_t *fb, motion_result_t *r)
     return motion_update(&s_det, s_gray, r);
 }
 
+/* Timing of the motion loop, reported with "still watching" (ms). */
+typedef struct {
+    uint32_t n;
+    int64_t age_sum_us, age_max_us;   /* frame capture -> we got it */
+    int64_t check_sum_us, check_max_us; /* decode + detector */
+} loop_timing_t;
+
+static void timing_add(int64_t *sum, int64_t *max, int64_t v)
+{
+    *sum += v;
+    if (v > *max) {
+        *max = v;
+    }
+}
+
 static void watch_task(void *arg)
 {
     (void)arg;
     uint32_t failures = 0;
+    loop_timing_t t = {0};
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(CONFIG_BAYWATCH_MOTION_INTERVAL_MS));
         camera_fb_t *fb = camera_grab();
@@ -110,24 +128,42 @@ static void watch_task(void *arg)
             }
             continue;
         }
+        const int64_t captured_us = (int64_t)fb->timestamp.tv_sec * 1000000 + fb->timestamp.tv_usec;
+        const int64_t got_us = esp_timer_get_time();
         motion_result_t r;
         const bool ok = analyse(fb, &r);
         camera_release(fb);
         if (!ok) {
             continue;
         }
-        record(&r);
-        if (r.motion) {
+        /* LED first: as soon as one frame is over the threshold (the event
+         * below still needs confirm_frames in a row). Logging comes after. */
+        const bool over = r.over_threshold;
+        if (over || r.motion) {
             led_motion();
         }
+        const int64_t led_us = esp_timer_get_time();
+        t.n++;
+        timing_add(&t.age_sum_us, &t.age_max_us, got_us - captured_us);
+        timing_add(&t.check_sum_us, &t.check_max_us, led_us - got_us);
+        record(&r);
+        if (over && !s_was_over) {
+            ESP_LOGI(TAG, "LED on: %u.%u%% changed, %lld ms after the frame was captured",
+                     r.changed_permille / 10, r.changed_permille % 10,
+                     (long long)((led_us - captured_us) / 1000));
+        }
+        s_was_over = over;
         if (r.new_event) {
             ESP_LOGW(TAG, "MOVEMENT IN THE BAY! event #%lu, %u.%u%% of the view changed (light shift %d)",
                      (unsigned long)s_det.events, r.changed_permille / 10, r.changed_permille % 10,
                      r.brightness_shift);
         }
-        if (s_det.frames % 240 == 0) {
-            ESP_LOGI(TAG, "still watching: %lu frames checked, %lu events",
-                     (unsigned long)s_det.frames, (unsigned long)s_det.events);
+        if (s_det.frames % 40 == 0 && t.n > 0) {
+            ESP_LOGI(TAG, "still watching: %lu frames checked, %lu events; frame age avg %lld max %lld ms, check avg %lld max %lld ms",
+                     (unsigned long)s_det.frames, (unsigned long)s_det.events,
+                     (long long)(t.age_sum_us / t.n / 1000), (long long)(t.age_max_us / 1000),
+                     (long long)(t.check_sum_us / t.n / 1000), (long long)(t.check_max_us / 1000));
+            t = (loop_timing_t){0};
         }
     }
 }

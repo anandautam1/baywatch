@@ -66,7 +66,8 @@ bool motion_update(motion_detector_t *det, const uint8_t *gray, motion_result_t 
     out->changed_pixels = changed;
     out->changed_permille = (uint16_t)((changed * 1000u) / pixels);
     out->brightness_shift = (int16_t)shift;
-    if (out->changed_permille >= det->cfg.area_permille) {
+    out->over_threshold = out->changed_permille >= det->cfg.area_permille;
+    if (out->over_threshold) {
         if (det->streak < 255) {
             det->streak++;
         }

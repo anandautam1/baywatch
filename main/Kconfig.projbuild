@@ -85,6 +85,16 @@ menu "Baywatch"
             int "Keep blinking after the last movement (ms)"
             range 0 60000
             default 2000
+
+        config BAYWATCH_LED_FINDER
+            bool "LED finder (diagnostic): blink every free GPIO in turn"
+            default n
+            help
+                For finding which pin the LED is on. All free GPIOs (2, 4,
+                12, 13, 14, 16, 32, 33) act as the status LED and blink on
+                movement; while the bay is still they flash 1, 2, ... 8
+                times in turn, and the log names the pin. Count the flashes
+                of your LED. Leave this off in normal builds.
     endmenu
 
     menu "Motion detection"
@@ -104,9 +114,13 @@ menu "Baywatch"
             default 3
 
         config BAYWATCH_MOTION_INTERVAL_MS
-            int "Time between motion checks (ms)"
+            int "Pause between motion checks (ms)"
             range 50 5000
-            default 250
+            default 100
+            help
+                Each check also waits for a fresh camera frame and takes
+                ~50 ms to decode, so at VGA one check every ~300 ms. Lower
+                reacts faster; the stream loses ~10 % fps at 100 vs 250.
     endmenu
 
 endmenu

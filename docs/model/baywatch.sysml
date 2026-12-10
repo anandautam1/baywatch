@@ -179,7 +179,7 @@ package Baywatch {
             accept ChangeSeen then suspect;
             accept ImageFlipped then warmingUp;
 
-            state suspect { doc /* One frame changed; needs a second. */ }
+            state suspect { doc /* One frame changed: LED blinks now; the event needs a second. */ }
             accept ChangeSeen then movement;
             accept SceneStill then calm;
 

@@ -48,6 +48,8 @@ typedef struct {
     uint32_t changed_pixels;
     uint16_t changed_permille;
     int16_t brightness_shift; /* median frame - background (compensated) */
+    bool over_threshold;      /* this frame alone is over area_permille (not
+                                 yet confirmed): fast trigger, e.g. the LED */
     bool motion;              /* this frame shows (confirmed) motion */
     bool new_event;           /* first frame of a new motion event */
 } motion_result_t;

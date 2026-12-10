@@ -16,7 +16,7 @@ still work and report `"camera": false`.
 
 ```
                  ┌──────────── camera lock (mutex) ─────────────┐
-OV2640 ──DMA──▶ frame buffer ──┬─▶ motion task (every 250 ms)   │
+OV2640 ──DMA──▶ frame buffer ──┬─▶ motion task (every ~300 ms)  │
                                │     decode 1/8 → gray → detector → LED, /status
                                ├─▶ :81 /stream  (MJPEG, sends straight from the buffer)
                                └─▶ :80 /capture.jpg
@@ -25,7 +25,7 @@ OV2640 ──DMA──▶ frame buffer ──┬─▶ motion task (every 250 ms
 | Task | Priority | Role |
 |---|---|---|
 | `baywatch` (motion) | 4, core 1 | grabs a frame, runs the detector, records events |
-| `led` | 2 | blinks while movement is recent |
+| `led` | 6 | sleeps until notified; blinks at once on the first frame over the threshold ({doc}`decisions/0016-led-fast-trigger`) |
 | httpd (port 80) | 5 | page, `/status`, `/capture.jpg`, `/orientation` |
 | httpd (port 81) | 5 | `/stream` only, so a stream never blocks the page |
 
