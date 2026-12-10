@@ -17,6 +17,6 @@
 | Question | Blocks |
 |---|---|
 | HomeKit, Matter, or both? | door controller firmware |
-| Garage opener brand and model (does shorting the button work?) | relay wiring |
-| Which ESP32-C6 board, relay and reed switch to buy | hardware |
+| Opener is a Gliderol Glidermatic GTS: does shorting its wall-button terminals run the door (measure first)? | relay wiring |
+| Which ESP32-C6 board (candidate: M5Stack NanoC6 + Unit Relay), reed switch | hardware |
 | LED finder: how many flashes does the LED give when the bay is still (1 = GPIO 2 … 8 = GPIO 33)? | `BAYWATCH_LED_GPIO` default |
