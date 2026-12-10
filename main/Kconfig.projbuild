@@ -1,0 +1,52 @@
+menu "Baywatch"
+
+    menu "Wi-Fi"
+        config BAYWATCH_STA_SSID
+            string "Home Wi-Fi SSID (empty: access point only)"
+            default ""
+            help
+                Join this network. If it is empty, or the join fails, the camera
+                starts its own access point instead. Put real credentials in
+                sdkconfig.local (git-ignored), never in sdkconfig.defaults.
+
+        config BAYWATCH_STA_PASSWORD
+            string "Home Wi-Fi password"
+            default ""
+
+        config BAYWATCH_AP_PASSWORD
+            string "Access point password (8+ chars, empty: open)"
+            default "lifeguard"
+            help
+                The access point is called BAYWATCH-XXXX, where XXXX comes
+                from the MAC address.
+
+        config BAYWATCH_HOSTNAME
+            string "mDNS hostname"
+            default "baywatch"
+            help
+                Reachable as http://<hostname>.local on networks with mDNS.
+    endmenu
+
+    menu "Motion detection"
+        config BAYWATCH_MOTION_PIXEL_THRESHOLD
+            int "Per-pixel change threshold (1-255)"
+            range 1 255
+            default 25
+
+        config BAYWATCH_MOTION_AREA_PERMILLE
+            int "Changed area that counts as motion (per mille)"
+            range 1 1000
+            default 30
+
+        config BAYWATCH_MOTION_LEARN_SHIFT
+            int "Background learning rate (1/2^n per frame)"
+            range 0 7
+            default 3
+
+        config BAYWATCH_MOTION_INTERVAL_MS
+            int "Time between motion checks (ms)"
+            range 50 5000
+            default 250
+    endmenu
+
+endmenu

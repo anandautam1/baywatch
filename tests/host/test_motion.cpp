@@ -1,0 +1,231 @@
+#include <gtest/gtest.h>
+
+#include <vector>
+
+#include "motion.h"
+
+namespace {
+
+constexpr uint16_t W = 40, H = 30;
+
+motion_config_t Cfg(uint16_t warmup = 0, uint8_t confirm = 1)
+{
+    motion_config_t c{};
+    c.width = W;
+    c.height = H;
+    c.pixel_threshold = 25;
+    c.area_permille = 30;  // 3 %
+    c.learn_shift = 3;
+    c.warmup_frames = warmup;
+    c.confirm_frames = confirm;
+    return c;
+}
+
+std::vector<uint8_t> Flat(uint8_t v) { return std::vector<uint8_t>(W * H, v); }
+
+// A bright square (a "swimmer") of side n at (x, y) on a flat background.
+std::vector<uint8_t> WithSquare(uint8_t bg, int x, int y, int n)
+{
+    auto f = Flat(bg);
+    for (int r = y; r < y + n; r++)
+        for (int c = x; c < x + n; c++) f[r * W + c] = 250;
+    return f;
+}
+
+class MotionTest : public ::testing::Test {
+protected:
+    motion_detector_t det{};
+    motion_result_t r{};
+    void Init(const motion_config_t &c) { ASSERT_TRUE(motion_init(&det, &c)); }
+    void Feed(const std::vector<uint8_t> &f) { ASSERT_TRUE(motion_update(&det, f.data(), &r)); }
+};
+
+TEST_F(MotionTest, RejectsBadConfig)
+{
+    auto c = Cfg();
+    c.width = 0;
+    EXPECT_FALSE(motion_init(&det, &c));
+    c = Cfg();
+    c.width = 200;  // 200*30 > MOTION_MAX_PIXELS
+    c.height = 30;
+    EXPECT_FALSE(motion_init(&det, &c));
+    c = Cfg();
+    c.area_permille = 1001;
+    EXPECT_FALSE(motion_init(&det, &c));
+    c = Cfg();
+    c.pixel_threshold = 0;
+    EXPECT_FALSE(motion_init(&det, &c));
+    c = Cfg();
+    c.learn_shift = 8;
+    EXPECT_FALSE(motion_init(&det, &c));
+    EXPECT_FALSE(motion_init(nullptr, &c));
+}
+
+TEST_F(MotionTest, FirstFrameOnlyPrimes)
+{
+    Init(Cfg());
+    Feed(WithSquare(50, 0, 0, 20));
+    EXPECT_FALSE(r.motion);
+    EXPECT_EQ(det.events, 0u);
+}
+
+TEST_F(MotionTest, StillSceneHasNoMotion)
+{
+    Init(Cfg());
+    for (int i = 0; i < 50; i++) Feed(Flat(80));
+    EXPECT_FALSE(r.motion);
+    EXPECT_EQ(r.changed_pixels, 0u);
+    EXPECT_EQ(det.events, 0u);
+}
+
+TEST_F(MotionTest, SwimmerTriggersOneEvent)
+{
+    Init(Cfg());
+    Feed(Flat(60));
+    Feed(WithSquare(60, 10, 10, 8));  // 64 px = 53 permille
+    EXPECT_TRUE(r.motion);
+    EXPECT_TRUE(r.new_event);
+    EXPECT_EQ(r.changed_pixels, 64u);
+    Feed(WithSquare(60, 12, 10, 8));  // still moving: same event
+    EXPECT_TRUE(r.motion);
+    EXPECT_FALSE(r.new_event);
+    EXPECT_EQ(det.events, 1u);
+}
+
+TEST_F(MotionTest, SmallChangeBelowAreaThreshold)
+{
+    Init(Cfg());
+    Feed(Flat(60));
+    Feed(WithSquare(60, 0, 0, 5));  // 25 px = 20 permille < 30
+    EXPECT_FALSE(r.motion);
+    EXPECT_EQ(r.changed_permille, 20);
+}
+
+TEST_F(MotionTest, BackgroundLearnsStaticChange)
+{
+    Init(Cfg());
+    Feed(Flat(60));
+    const auto parked = WithSquare(60, 10, 10, 8);  // a towel left on the beach
+    Feed(parked);
+    EXPECT_TRUE(r.motion);
+    for (int i = 0; i < 60; i++) Feed(parked);
+    EXPECT_FALSE(r.motion);
+    EXPECT_EQ(det.events, 1u);
+}
+
+TEST_F(MotionTest, NewEventAfterCalm)
+{
+    Init(Cfg());
+    Feed(Flat(60));
+    Feed(WithSquare(60, 10, 10, 8));
+    for (int i = 0; i < 60; i++) Feed(Flat(60));
+    EXPECT_FALSE(r.motion);
+    Feed(WithSquare(60, 25, 15, 8));
+    EXPECT_TRUE(r.new_event);
+    EXPECT_EQ(det.events, 2u);
+}
+
+TEST_F(MotionTest, GlobalBrightnessShiftIsNotMotion)
+{
+    // Auto exposure brightens the whole frame: not a swimmer.
+    Init(Cfg());
+    Feed(Flat(60));
+    Feed(Flat(120));
+    EXPECT_FALSE(r.motion);
+    EXPECT_EQ(r.brightness_shift, 60);
+    EXPECT_EQ(r.changed_pixels, 0u);
+}
+
+TEST_F(MotionTest, SwimmerSeenThroughBrightnessShift)
+{
+    Init(Cfg());
+    Feed(Flat(60));
+    auto f = Flat(90);
+    for (int r0 = 0; r0 < 8; r0++)
+        for (int c = 0; c < 8; c++) f[r0 * W + c] = 250;
+    Feed(f);
+    EXPECT_TRUE(r.motion);
+    EXPECT_EQ(r.changed_pixels, 64u);
+}
+
+TEST_F(MotionTest, WarmupFramesNeverReportMotion)
+{
+    Init(Cfg(/*warmup=*/3));
+    Feed(Flat(20));
+    Feed(WithSquare(20, 0, 0, 20));
+    Feed(Flat(200));
+    Feed(WithSquare(100, 5, 5, 20));  // last warm-up frame becomes background
+    EXPECT_FALSE(r.motion);
+    EXPECT_EQ(det.events, 0u);
+    Feed(WithSquare(100, 5, 5, 20));  // unchanged since warm-up: calm
+    EXPECT_FALSE(r.motion);
+    Feed(WithSquare(100, 20, 5, 10));
+    EXPECT_TRUE(r.motion);
+    EXPECT_EQ(r.brightness_shift, 0);  // median ignores the moving square
+    EXPECT_EQ(r.changed_pixels, 350u + 50u);  // vacated area + newly covered
+}
+
+TEST_F(MotionTest, LargeSwimmerDoesNotSkewCompensation)
+{
+    Init(Cfg());
+    Feed(Flat(60));
+    // 25x25 = 625 of 1200 px: more than half the frame. The median follows
+    // the swimmer, so the rest of the bay counts as changed instead. Either
+    // way it is still reported as motion.
+    Feed(WithSquare(60, 0, 0, 25));
+    EXPECT_TRUE(r.motion);
+    EXPECT_EQ(r.changed_pixels, 1200u - 625u);
+}
+
+TEST_F(MotionTest, ConfirmFramesFilterOneFrameGlitch)
+{
+    Init(Cfg(0, /*confirm=*/2));
+    Feed(Flat(60));
+    Feed(WithSquare(60, 10, 10, 8));  // one-frame glitch
+    EXPECT_FALSE(r.motion);
+    Feed(Flat(60));
+    EXPECT_FALSE(r.motion);
+    EXPECT_EQ(det.events, 0u);
+
+    Feed(WithSquare(60, 10, 10, 8));
+    EXPECT_FALSE(r.motion);
+    Feed(WithSquare(60, 14, 10, 8));  // second frame in a row: confirmed
+    EXPECT_TRUE(r.motion);
+    EXPECT_TRUE(r.new_event);
+    EXPECT_EQ(det.events, 1u);
+}
+
+TEST(Rgb565, ConvertsPrimariesToLuma)
+{
+    const uint8_t px[] = {
+        0x00, 0x00,  // black
+        0xFF, 0xFF,  // white
+        0x00, 0xF8,  // red   0xF800, little-endian
+        0xE0, 0x07,  // green 0x07E0
+        0x1F, 0x00,  // blue  0x001F
+    };
+    uint8_t g[5];
+    motion_rgb565le_to_gray(px, g, 5);
+    EXPECT_EQ(g[0], 0);
+    EXPECT_GE(g[1], 254);
+    EXPECT_NEAR(g[2], 76, 1);   // 0.299 * 255
+    EXPECT_NEAR(g[3], 149, 1);  // 0.587 * 255
+    EXPECT_NEAR(g[4], 28, 1);   // 0.114 * 255
+    EXPECT_GT(g[3], g[2]);
+    EXPECT_GT(g[2], g[4]);
+}
+
+TEST(Rgb565, GreenLsbNoiseIsSmall)
+{
+    // Regression: one LSB of green noise must stay a ~1-level luma change
+    // (it was ~150 levels when the bytes were read in the wrong order).
+    const uint8_t a[] = {0x10, 0x84};  // 0x8410 mid gray
+    const uint8_t b[] = {0x30, 0x84};  // 0x8430: green + 1
+    uint8_t ga, gb;
+    motion_rgb565le_to_gray(a, &ga, 1);
+    motion_rgb565le_to_gray(b, &gb, 1);
+    EXPECT_LE(gb - ga, 3);
+    EXPECT_GE(gb - ga, 0);
+}
+
+}  // namespace

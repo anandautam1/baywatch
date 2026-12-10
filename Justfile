@@ -1,0 +1,64 @@
+# Baywatch build tasks
+# Needs: Docker, just (https://just.systems), uv (https://docs.astral.sh/uv/) for flashing.
+#
+#   just build                  # firmware, in the ESP-IDF Docker image
+#   just test                   # host unit tests (GoogleTest; needs cmake + a C++ compiler)
+#   just flash /dev/cu.usbserial-XXXX    # flash from the host with esptool
+#   just monitor /dev/cu.usbserial-XXXX  # serial log
+#   just go /dev/cu.usbserial-XXXX       # build + flash + monitor
+#
+# Docker Desktop on macOS cannot pass USB devices into containers, so flashing
+# and the monitor run on the host. Wi-Fi credentials go in sdkconfig.local
+# (git-ignored); see sdkconfig.local.example.
+
+set shell := ["sh", "-cu"]
+
+idf_image := "espressif/idf:v5.3.2"
+project_dir := justfile_directory()
+defaults := if path_exists(project_dir / "sdkconfig.local") == "true" { "sdkconfig.defaults;sdkconfig.local" } else { "sdkconfig.defaults" }
+idf := "docker run --rm -i -v \"" + project_dir + ":/project\" -w /project -u $(id -u):$(id -g) -e HOME=/tmp " + idf_image
+
+default:
+    @just --list
+
+# Pull the ESP-IDF image and check Docker is up
+check:
+    docker info > /dev/null
+    docker pull {{idf_image}}
+
+# Build the firmware (incremental)
+build:
+    {{idf}} idf.py -D SDKCONFIG_DEFAULTS="{{defaults}}" build
+
+# Build for PSRAM boards (M5Camera A/B) into build-psram/
+build-psram:
+    {{idf}} idf.py -B build-psram -D SDKCONFIG=build-psram/sdkconfig -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;ci/sdkconfig.psram" build
+
+# Firmware size report
+size:
+    {{idf}} idf.py size
+
+# Open menuconfig in the container
+menuconfig:
+    docker run --rm -it -v "{{project_dir}}:/project" -w /project -u $(id -u):$(id -g) -e HOME=/tmp {{idf_image}} idf.py menuconfig
+
+# Host unit tests (motion detector, pin maps)
+test:
+    cmake -S tests/host -B build-host
+    cmake --build build-host
+    ctest --test-dir build-host --output-on-failure
+
+# Flash from the host (esptool via uv)
+flash port:
+    cd build && uvx esptool --chip esp32 -p {{port}} -b 460800 write-flash "@flash_args"
+
+# Serial monitor with backtrace decoding (Ctrl-] to quit)
+monitor port:
+    uvx --from esp-idf-monitor python -m esp_idf_monitor -p {{port}} build/baywatch.elf
+
+# Build, flash and watch the log
+go port: build (flash port) (monitor port)
+
+# Remove build output (forces a full rebuild)
+clean:
+    rm -rf build build-host

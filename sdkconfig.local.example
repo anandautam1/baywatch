@@ -1,0 +1,4 @@
+# Copy to sdkconfig.local (git-ignored) to join your Wi-Fi instead of
+# starting the BAYWATCH-XXXX access point. Then: just clean && just build
+CONFIG_BAYWATCH_STA_SSID="your-wifi"
+CONFIG_BAYWATCH_STA_PASSWORD="your-password"

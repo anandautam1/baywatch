@@ -1,0 +1,27 @@
+# Baywatch: M5Stack M5Cam (ESP32-D0WDQ6, 4 MB flash, OV2640)
+CONFIG_IDF_TARGET="esp32"
+
+# Flash and partitions: the app plus Wi-Fi and the camera driver needs more than 1 MB.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# CPU
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# PSRAM off by default: the original M5Cam has none, and every pin map works
+# without it (QVGA frames in internal RAM). For PSRAM boards (M5Camera A/B,
+# VGA frames) add ci/sdkconfig.psram, see the README.
+CONFIG_SPIRAM=n
+
+# Camera: OV2640 only (smaller image)
+CONFIG_OV2640_SUPPORT=y
+CONFIG_OV7725_SUPPORT=n
+CONFIG_OV3660_SUPPORT=n
+CONFIG_OV5640_SUPPORT=n
+
+# HTTP server: room for the stream handler
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+
+# Logging
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200

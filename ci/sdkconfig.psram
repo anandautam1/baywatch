@@ -1,0 +1,4 @@
+# M5Camera A/B with PSRAM: VGA frames, double buffering.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y
+CONFIG_SPIRAM_USE_MALLOC=y
