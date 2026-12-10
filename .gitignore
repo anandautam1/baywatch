@@ -7,3 +7,4 @@ sdkconfig.local
 .venv/
 .DS_Store
 .vscode/
+docs/_build/

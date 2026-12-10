@@ -59,6 +59,14 @@ monitor port:
 # Build, flash and watch the log
 go port: build (flash port) (monitor port)
 
+# Build the docs (Sphinx, Python 3.15, warnings are errors) into docs/_build/html
+docs:
+    uv run --no-project --python 3.15 --with-requirements docs/requirements.txt sphinx-build -W --keep-going -b html docs docs/_build/html
+
+# Build the docs and serve them on http://localhost:8000
+docs-serve: docs
+    uv run --no-project --python 3.15 python -m http.server 8000 -d docs/_build/html
+
 # Remove build output (forces a full rebuild)
 clean:
-    rm -rf build build-host
+    rm -rf build build-host docs/_build

@@ -3,7 +3,9 @@
 `main` is protected. Every change goes through a pull request:
 
 1. Branch from `main`: `git switch -c my-change`
-2. Make the change. Run `just test` and `just build` locally.
+2. Make the change. Run `just test` and `just build` locally. Record any
+   decision, measurement or study in `docs/` (see `docs/contributing-docs.md`)
+   and check it with `just docs`.
 3. Push and open a PR: `gh pr create --fill`
 4. CI runs the host unit tests and builds both firmware variants. The PR can
    be merged once the **CI OK** check is green.
