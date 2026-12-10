@@ -18,10 +18,11 @@ changing them.
 | `BAYWATCH_LED_GPIO` | 14 | Status LED pin, -1 for none |
 | `BAYWATCH_LED_ACTIVE_LOW` | n | LED lit when the pin is low |
 | `BAYWATCH_LED_HOLD_MS` | 2000 | Keep blinking after the last movement |
+| `BAYWATCH_LED_FINDER` | n | Diagnostic: all free GPIOs are the LED; when still they flash 1..8 times to identify the pin |
 | `BAYWATCH_MOTION_PIXEL_THRESHOLD` | 25 | Per-pixel change that counts |
 | `BAYWATCH_MOTION_AREA_PERMILLE` | 30 | Changed share that counts as motion (3 %) |
 | `BAYWATCH_MOTION_LEARN_SHIFT` | 3 | Background adapts by 1/2^n per frame |
-| `BAYWATCH_MOTION_INTERVAL_MS` | 250 | Time between motion checks |
+| `BAYWATCH_MOTION_INTERVAL_MS` | 100 | Pause between motion checks (one check every ~300 ms at VGA) |
 
 ## Notable ESP-IDF settings (`sdkconfig.defaults`)
 

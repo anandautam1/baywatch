@@ -155,6 +155,7 @@ TEST_F(MotionTest, WarmupFramesNeverReportMotion)
     Feed(WithSquare(20, 0, 0, 20));
     Feed(Flat(200));
     Feed(WithSquare(100, 5, 5, 20));  // last warm-up frame becomes background
+    EXPECT_FALSE(r.over_threshold);   // a big change during warm-up never triggers
     EXPECT_FALSE(r.motion);
     EXPECT_EQ(det.events, 0u);
     Feed(WithSquare(100, 5, 5, 20));  // unchanged since warm-up: calm
@@ -182,14 +183,18 @@ TEST_F(MotionTest, ConfirmFramesFilterOneFrameGlitch)
     Init(Cfg(0, /*confirm=*/2));
     Feed(Flat(60));
     Feed(WithSquare(60, 10, 10, 8));  // one-frame glitch
-    EXPECT_FALSE(r.motion);
+    EXPECT_TRUE(r.over_threshold);    // fast trigger sees it at once...
+    EXPECT_FALSE(r.motion);           // ...but it is not an event
     Feed(Flat(60));
+    EXPECT_FALSE(r.over_threshold);
     EXPECT_FALSE(r.motion);
     EXPECT_EQ(det.events, 0u);
 
     Feed(WithSquare(60, 10, 10, 8));
+    EXPECT_TRUE(r.over_threshold);
     EXPECT_FALSE(r.motion);
     Feed(WithSquare(60, 14, 10, 8));  // second frame in a row: confirmed
+    EXPECT_TRUE(r.over_threshold);
     EXPECT_TRUE(r.motion);
     EXPECT_TRUE(r.new_event);
     EXPECT_EQ(det.events, 1u);
