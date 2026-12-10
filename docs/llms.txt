@@ -9,6 +9,7 @@
 ## Start here
 - [Overview](overview.html): what it is, constraints (no PSRAM, ~135 KB RAM for camera + rest)
 - [Architecture](architecture.html): boot, tasks, camera lock, memory and socket budget
+- [Resource budget](resources.html): flash, IRAM/DRAM, heap users, tasks, sockets, GPIO, NVS, with sources
 - [System model](system-model.html): SysML v2 model (docs/model/baywatch.sysml) with diagrams of the hardware, a typical garage, firmware, motion states, requirements
 - [Decision records](decisions/index.html): every technical choice with evidence
 - [Roadmap](roadmap.html): done, planned, open questions for the owner
@@ -23,6 +24,7 @@
 ## Studies
 - [Resolution](research/resolution.html): QVGA/VGA/SVGA measured without PSRAM
 - [Matter vs HomeKit garage control](research/matter-homekit-garage.html)
+- [Software updates over Wi-Fi (OTA)](research/ota-over-wifi.html): flash fits two 1.9 MB slots; push upload fits RAM, HTTPS pull is tight
 
 ## Rules for contributors (human or AI)
 - Every decision, measurement or study goes into docs/ ([how](contributing-docs.html))
