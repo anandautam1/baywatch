@@ -15,7 +15,7 @@ menu "Baywatch"
 
         config BAYWATCH_AP_PASSWORD
             string "Access point password (8+ chars, empty: open)"
-            default "lifeguard"
+            default "garagebay"
             help
                 The access point is called BAYWATCH-XXXX, where XXXX comes
                 from the MAC address.
@@ -63,6 +63,28 @@ menu "Baywatch"
                 Lower numbers give sharper but larger frames. Very low values
                 can overflow the frame buffer on detailed scenes (frames get
                 dropped), especially without PSRAM.
+    endmenu
+
+    menu "Status LED"
+        config BAYWATCH_LED_GPIO
+            int "LED GPIO (-1: no LED)"
+            range -1 33
+            default 14
+            help
+                M5Stack lists the M5Camera LED on IO14. It blinks 3 times at
+                boot as a self-test, then blinks while there is movement.
+
+        config BAYWATCH_LED_ACTIVE_LOW
+            bool "LED is on when the pin is low"
+            default n
+            help
+                Set this if the LED is lit when idle and dark while blinking
+                should happen.
+
+        config BAYWATCH_LED_HOLD_MS
+            int "Keep blinking after the last movement (ms)"
+            range 0 60000
+            default 2000
     endmenu
 
     menu "Motion detection"

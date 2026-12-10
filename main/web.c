@@ -87,7 +87,7 @@ static esp_err_t orientation_handler(httpd_req_t *req)
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "need vflip=0|1&hmirror=0|1");
         return ESP_FAIL;
     }
-    watch_relearn();  /* a flipped picture is not a swimmer */
+    watch_relearn();  /* a flipped picture is not an intruder */
     if (camera_set_orientation(v[0] == '1', m[0] == '1') != ESP_OK) {
         httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "could not set orientation");
         return ESP_FAIL;
@@ -123,7 +123,7 @@ static esp_err_t stream_handler(httpd_req_t *req)
             err = httpd_resp_send_chunk(req, (const char *)fb->buf, fb->len);
         }
         camera_release(fb);
-        /* Let the lifeguard task take the camera between frames. */
+        /* Let the motion task take the camera between frames. */
         vTaskDelay(1);
     }
     ESP_LOGI(TAG, "stream viewer left");

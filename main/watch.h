@@ -14,7 +14,7 @@ typedef struct {
     uint8_t event_count;        /* valid entries in the log */
 } watch_status_t;
 
-/* Start the lifeguard: a task that checks frames for motion. */
+/* Start the bay watcher: a task that checks frames for motion. */
 void watch_start(void);
 void watch_get_status(watch_status_t *out);
 

@@ -33,7 +33,7 @@ bool motion_update(motion_detector_t *det, const uint8_t *gray, motion_result_t 
     }
 
     /* Median difference = global brightness shift; compensate for it. The
-     * median (unlike the mean) ignores a swimmer covering < half the frame. */
+     * median (unlike the mean) ignores a car or person covering < half the frame. */
     uint16_t hist[511] = {0};
     for (uint32_t i = 0; i < pixels; i++) {
         hist[(int)gray[i] - (int)det->background[i] + 255]++;
