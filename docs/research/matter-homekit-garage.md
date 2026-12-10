@@ -55,6 +55,54 @@ Live video in the Home app is out of reach on both: the M5Cam produces MJPEG,
 and Apple's camera support needs H.264. A bridge (Home Assistant, Scrypted)
 could convert it.
 
+## Update 2026-12-10: "M5Cam + one Unit Relay, done?"
+
+The owner's opener is a **Gliderol Glidermatic GTS**. A separate study of
+that opener (Claude Doc *Glidermatic GTS → Matter over Wi-Fi (ESP32)*,
+2026-12-07) proposes a board that pulses the GTS wall-button input for
+500 ms and reads a reed switch, exposed as two Matter endpoints: an On/Off
+Plug-in Unit as a momentary "Garage Button" and a Contact Sensor as
+"Garage Door". It is an untested sketch: not compiled against esp-matter.
+
+### What a Unit Relay on the M5Cam gives
+
+| Goal | Unit Relay on the M5Cam Grove port (IO13) | Separate Matter board |
+|---|---|---|
+| Open/close from the Baywatch web page | ✅ firmware change only | ✅ |
+| Matter / Apple Home tile | ❌ does not fit in RAM (see above) | ✅ |
+| Real open/closed state | needs a reed switch on IO4 (model B) or IO12 (model A, strapping pin) | ✅ reed on its own pin |
+| Camera keeps working | ✅ relay costs one GPIO and a few bytes | ✅ untouched |
+
+So the relay alone adds **web-page control**, not Matter. A Matter device
+needs its own chip.
+
+### All-M5Stack Matter option
+- [M5Stack NanoC6](https://docs.m5stack.com/en/core/NanoC6): ESP32-C6FH4,
+  4 MB flash, Wi-Fi 6, BLE, Thread, one Grove port (GND, 5 V, G1, G2).
+  Matches the ESP32-C6 in
+  {doc}`../decisions/0013-garage-control-on-a-separate-board`.
+- Unit Relay on one Grove signal pin, reed switch on the other (needs a
+  Grove splitter or hand wiring; not tried).
+- 4 MB flash is tight for two OTA slots of a Matter image (esp-matter's
+  light example is about 1.48 MB); not measured for this firmware.
+- The ESP32-S3 + PhotoMOS design in the GTS study is the alternative:
+  silent, isolated, 8 MB flash, but a custom board.
+
+### "Lock / unlock"
+A garage opener input is a toggle: open, stop, close, from the same pulse.
+Matter has no garage-door type that Apple Home renders yet, so vendors show
+garage controllers as an on/off switch with a separate contact sensor
+([Matter Alpha](https://www.matteralpha.com/news/ThirdReality-Smart-Garage-Door-Opener-is-available-for-preorder),
+[Konnected](https://support.konnected.io/matter-gdo-white)). Presenting it
+as a Matter **Door Lock** would get Apple's unlock confirmation, but the
+lock state would lie whenever the opener's obstruction reversal or a wall
+press moves the door; not recommended without the reed switch driving the
+state.
+
+### Not verified
+Nothing here was tried on hardware. GTS wall-button terminals, voltage and
+whether a dry-contact short runs the door are still to be measured.
+
 ## Recommendation
 A separate ESP32-C6 "Baywatch Door" board with relay and reed switch,
 exposed through HomeKit first (best iPhone experience), Matter later or in
