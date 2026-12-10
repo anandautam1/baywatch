@@ -5,53 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Baywatch</title>
 <style>
-  :root { --red: #d7262b; --sun: #ffc83d; --sea: #0d6e8c; --sand: #f6e7c8; --ink: #1d1d1f; }
+  :root { --hazard: #ffcc00; --ink: #1b1b1b; --steel: #2b2f33; --concrete: #d9d6cf; --alert: #e5312b; --ok: #2f9e5b; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
-         background: linear-gradient(180deg, #8fd3f4 0%, var(--sea) 55%, var(--sand) 55%); color: var(--ink);
-         min-height: 100vh; }
-  header { background: var(--red); color: #fff; padding: 14px 20px; display: flex;
-           align-items: center; gap: 14px; box-shadow: 0 2px 0 var(--sun); }
-  header h1 { margin: 0; font-size: 28px; letter-spacing: 6px; font-weight: 900; }
-  header .tag { font-size: 13px; opacity: .9; }
-  main { max-width: 900px; margin: 20px auto; padding: 0 14px; display: grid; gap: 16px;
-         grid-template-columns: 1fr; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+         min-height: 100vh; background: var(--concrete);
+         background-image: radial-gradient(rgba(0,0,0,.06) 1px, transparent 1px); background-size: 6px 6px; }
+  header { background: var(--steel); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+  .stripes { height: 10px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 14px, var(--ink) 14px 28px); }
+  header h1 { margin: 0; font-size: 28px; letter-spacing: 6px; font-weight: 900; color: var(--hazard); }
+  header .tag { font-size: 13px; opacity: .85; }
+  main { max-width: 900px; margin: 20px auto; padding: 0 14px; display: grid; gap: 16px; grid-template-columns: 1fr; }
   @media (min-width: 820px) { main { grid-template-columns: 2fr 1fr; } }
-  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
-  .tower { position: relative; }
-  #cam { width: 100%; border-radius: 8px; background: #000; display: block; min-height: 180px; }
-  #alarm { position: absolute; left: 14px; right: 14px; top: 14px; padding: 10px; border-radius: 8px;
-           background: var(--red); color: #fff; font-weight: 800; text-align: center; letter-spacing: 2px;
+  .card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  .view { position: relative; }
+  #cam { width: 100%; border-radius: 6px; background: #000; display: block; min-height: 180px; }
+  #alarm { position: absolute; left: 14px; right: 14px; top: 14px; padding: 10px; border-radius: 6px;
+           background: var(--alert); color: #fff; font-weight: 800; text-align: center; letter-spacing: 2px;
            display: none; animation: flash .6s steps(2) infinite; }
   #alarm.on { display: block; }
-  @keyframes flash { 50% { background: var(--sun); color: var(--red); } }
-  h2 { margin: 0 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: 2px; color: var(--red); }
+  @keyframes flash { 50% { background: var(--hazard); color: var(--ink); } }
+  h2 { margin: 0 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: 2px; color: var(--steel); }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
   dt { color: #666; } dd { margin: 0; font-variant-numeric: tabular-nums; }
   .meter { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; margin: 6px 0 12px; }
-  .meter > div { height: 100%; width: 0; background: var(--sea); transition: width .3s; }
-  .meter.hot > div { background: var(--red); }
+  .meter > div { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+  .meter.hot > div { background: var(--alert); }
   ul { list-style: none; padding: 0; margin: 0; font-size: 14px; }
   li { padding: 4px 0; border-bottom: 1px dashed #ddd; }
   .muted { color: #888; }
-  a.btn { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 6px; background: var(--sun);
-          color: var(--ink); text-decoration: none; font-weight: 700; border: 0; font: inherit;
-          font-weight: 700; cursor: pointer; }
-  button.btn.on { background: var(--red); color: #fff; }
+  .btn { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 6px; border: 0;
+         background: var(--hazard); color: var(--ink); text-decoration: none; font: inherit; font-weight: 700;
+         cursor: pointer; }
+  .btn.on { background: var(--steel); color: var(--hazard); }
 </style>
 </head>
 <body>
 <header>
   <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-    <circle cx="20" cy="20" r="17" fill="none" stroke="#fff" stroke-width="7"/>
-    <circle cx="20" cy="20" r="17" fill="none" stroke="#d7262b" stroke-width="7" stroke-dasharray="13.35 13.35"/>
+    <path d="M4 18 L20 6 L36 18 V36 H4 Z" fill="none" stroke="#ffcc00" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M10 20 H30 M10 25 H30 M10 30 H30" stroke="#ffcc00" stroke-width="3"/>
   </svg>
-  <div><h1>BAYWATCH</h1><div class="tag">ESP32 lifeguard tower &middot; always on duty</div></div>
+  <div><h1>BAYWATCH</h1><div class="tag">garage bay camera &middot; eyes on the door, 24/7</div></div>
 </header>
+<div class="stripes"></div>
 <main>
-  <section class="card tower">
-    <img id="cam" alt="Live view from the tower">
-    <div id="alarm">&#x1F6A8; SWIMMER SPOTTED &#x1F6A8;</div>
+  <section class="card view">
+    <img id="cam" alt="Live view of the garage bay">
+    <div id="alarm">&#x1F6A8; MOVEMENT IN THE BAY &#x1F6A8;</div>
     <a class="btn" href="/capture.jpg" download="baywatch.jpg">Snapshot</a>
     <button class="btn" id="vflip" type="button">Flip &#x2195;</button>
     <button class="btn" id="hmirror" type="button">Mirror &#x2194;</button>
@@ -60,14 +60,14 @@
     <h2>Activity in the bay</h2>
     <div class="meter" id="meter"><div></div></div>
     <dl>
-      <dt>Spotted</dt><dd id="events">-</dd>
+      <dt>Movements</dt><dd id="events">-</dd>
       <dt>Frames checked</dt><dd id="frames">-</dd>
-      <dt>On duty</dt><dd id="uptime">-</dd>
-      <dt>Tower</dt><dd id="board">-</dd>
+      <dt>Watching for</dt><dd id="uptime">-</dd>
+      <dt>Camera</dt><dd id="board">-</dd>
       <dt>Wi-Fi</dt><dd id="wifi">-</dd>
     </dl>
-    <h2 style="margin-top:14px">Rescue log</h2>
-    <ul id="log"><li class="muted">Calm waters so far.</li></ul>
+    <h2 style="margin-top:14px">Bay log</h2>
+    <ul id="log"><li class="muted">All quiet in the bay.</li></ul>
   </section>
 </main>
 <script>
@@ -90,9 +90,9 @@
       $("meter").firstElementChild.style.width = pct + "%";
       $("meter").classList.toggle("hot", m.active);
       $("log").innerHTML = m.recent.length
-        ? m.recent.map((e) => `<li>&#x1F3CA; ${dur(s.uptime_s - e.uptime_s)} ago &middot; ${(e.permille / 10).toFixed(1)}% of the bay</li>`).join("")
-        : '<li class="muted">Calm waters so far.</li>';
-    } catch (e) { $("board").textContent = "tower unreachable"; }
+        ? m.recent.map((e) => `<li>&#x1F697; ${dur(s.uptime_s - e.uptime_s)} ago &middot; ${(e.permille / 10).toFixed(1)}% of the view changed</li>`).join("")
+        : '<li class="muted">All quiet in the bay.</li>';
+    } catch (e) { $("board").textContent = "camera unreachable"; }
   }
   let orient = { vflip: false, hmirror: false };
   async function setOrient(key) {

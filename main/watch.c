@@ -10,9 +10,10 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "img_converters.h"
+#include "led.h"
 #include "motion.h"
 
-static const char *TAG = "lifeguard";
+static const char *TAG = "bay";
 
 /* Frames are decoded at 1/8 scale (VGA -> 80x60, SVGA -> 100x75), then
  * averaged over k x k boxes until they fit the detector (SVGA -> 50x37).
@@ -90,7 +91,7 @@ static bool analyse(camera_fb_t *fb, motion_result_t *r)
         if (!s_det_ready) {
             return false;
         }
-        ESP_LOGI(TAG, "on duty: watching %ux%u thumbnails", w, h);
+        ESP_LOGI(TAG, "watching the bay: %ux%u thumbnails", w, h);
     }
     motion_rgb565le_to_gray_boxed(s_rgb, dw, dh, s_box, s_gray);
     return motion_update(&s_det, s_gray, r);
@@ -116,13 +117,16 @@ static void watch_task(void *arg)
             continue;
         }
         record(&r);
+        if (r.motion) {
+            led_motion();
+        }
         if (r.new_event) {
-            ESP_LOGW(TAG, "SWIMMER SPOTTED! event #%lu, %u.%u%% of the bay moved (light shift %d)",
+            ESP_LOGW(TAG, "MOVEMENT IN THE BAY! event #%lu, %u.%u%% of the view changed (light shift %d)",
                      (unsigned long)s_det.events, r.changed_permille / 10, r.changed_permille % 10,
                      r.brightness_shift);
         }
         if (s_det.frames % 240 == 0) {
-            ESP_LOGI(TAG, "still on duty: %lu frames checked, %lu events",
+            ESP_LOGI(TAG, "still watching: %lu frames checked, %lu events",
                      (unsigned long)s_det.frames, (unsigned long)s_det.events);
         }
     }
@@ -131,7 +135,7 @@ static void watch_task(void *arg)
 void watch_start(void)
 {
     s_status_lock = xSemaphoreCreateMutex();
-    xTaskCreatePinnedToCore(watch_task, "lifeguard", 6144, NULL, 4, NULL, 1);
+    xTaskCreatePinnedToCore(watch_task, "baywatch", 6144, NULL, 4, NULL, 1);
 }
 
 void watch_get_status(watch_status_t *out)
