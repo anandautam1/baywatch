@@ -37,7 +37,9 @@ TEST(PinMaps, PinsAreValidEsp32Gpios)
         }
         // GPIO 34-39 are input only: fine for data/sync, never for outputs.
         for (int out : {m.xclk, m.reset, m.pwdn, m.sda, m.scl}) {
-            if (out >= 0) EXPECT_LT(out, 34) << m.name;
+            if (out >= 0) {
+                EXPECT_LT(out, 34) << m.name;
+            }
         }
     }
 }
@@ -59,8 +61,11 @@ TEST(PinMaps, WithoutPsramTriesAllNoPsramMapsFirst)
     ASSERT_EQ(n, m5cam_pinmap_count);
     bool seen_psram_map = false;
     for (size_t i = 0; i < n; i++) {
-        if (!c[i]->needs_no_psram) seen_psram_map = true;
-        else EXPECT_FALSE(seen_psram_map) << "no-PSRAM map after a PSRAM map";
+        if (!c[i]->needs_no_psram) {
+            seen_psram_map = true;
+        } else {
+            EXPECT_FALSE(seen_psram_map) << "no-PSRAM map after a PSRAM map";
+        }
     }
 }
 
