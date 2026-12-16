@@ -48,6 +48,8 @@ typedef struct {
     uint32_t changed_pixels;
     uint16_t changed_permille;
     int16_t brightness_shift; /* median frame - background (compensated) */
+    bool over_threshold;      /* this frame alone is over area_permille (not
+                                 yet confirmed): fast trigger, e.g. the LED */
     bool motion;              /* this frame shows (confirmed) motion */
     bool new_event;           /* first frame of a new motion event */
 } motion_result_t;
@@ -58,6 +60,10 @@ bool motion_init(motion_detector_t *det, const motion_config_t *cfg);
 /* Feed one grayscale frame (width*height bytes). The first frame, and the
  * next warmup_frames frames, replace the background and never report motion. */
 bool motion_update(motion_detector_t *det, const uint8_t *gray, motion_result_t *out);
+
+/* Average luma (0..255) of n gray pixels, rounded; 0 if n is 0. Used as a
+ * light meter: a dark bay reads low. */
+uint8_t motion_mean_luma(const uint8_t *gray, size_t n);
 
 /* Convert little-endian RGB565 to 8-bit luma. n is the pixel count.
  * esp32-camera's jpg2rgb565() (esp_jpeg, swap_color_bytes = 0) writes this

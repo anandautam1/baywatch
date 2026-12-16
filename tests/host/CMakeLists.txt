@@ -20,9 +20,13 @@ set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 add_executable(host_tests
     test_motion.cpp
     test_pinmaps.cpp
+    test_lifx.cpp
+    ${ROOT}/components/lifx/lifx.c
+    ${ROOT}/components/lifx/lifx_lights.c
     ${ROOT}/components/motion/motion.c
     ${ROOT}/components/m5cam_board/m5cam_board.c)
 target_include_directories(host_tests PRIVATE
+    ${ROOT}/components/lifx/include
     ${ROOT}/components/motion/include
     ${ROOT}/components/m5cam_board/include)
 target_compile_options(host_tests PRIVATE -Wall -Wextra -Werror)
