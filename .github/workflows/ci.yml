@@ -18,7 +18,7 @@ jobs:
     name: Host unit tests (GoogleTest)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install GoogleTest
         run: sudo apt-get update && sudo apt-get install -y libgtest-dev ninja-build
       - name: Configure
@@ -42,7 +42,7 @@ jobs:
           - variant: psram          # M5Camera A/B with PSRAM, VGA
             defaults: sdkconfig.defaults;ci/sdkconfig.psram
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         shell: bash
         run: |
@@ -78,7 +78,7 @@ jobs:
     name: Docs (Sphinx, Python 3.15)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.15"
