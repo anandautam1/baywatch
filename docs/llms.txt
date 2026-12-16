@@ -16,6 +16,7 @@
 ## Reference
 - [Hardware](hardware.html): measured board facts, pin maps, free GPIOs, LED
 - [Motion detection](motion.html): algorithm, byte-order lesson, tests
+- [LIFX lights](lights.html): LAN discovery/control of LIFX bulbs from the ESP32, movement routine
 - [Web API](web-api.html): endpoints and /status JSON
 - [Configuration](configuration.html): Kconfig options, sdkconfig.local, NVS keys
 - [Software factory](software-factory.html): CI jobs, branch protection, PR flow

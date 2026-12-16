@@ -21,6 +21,7 @@ alternatives, and the evidence. Newest last. Format: {doc}`../contributing-docs`
 | 0014 | {doc}`0014-docs-sphinx-pages` | accepted |
 | 0015 | {doc}`0015-sysml-v2-model` | accepted |
 | 0016 | {doc}`0016-led-fast-trigger` | accepted |
+| 0017 | {doc}`0017-lifx-lan-control` | accepted |
 
 ```{toctree}
 :hidden:

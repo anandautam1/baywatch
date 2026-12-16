@@ -11,6 +11,7 @@
 #include "freertos/task.h"
 #include "img_converters.h"
 #include "led.h"
+#include "lights.h"
 #include "motion.h"
 
 static const char *TAG = "bay";
@@ -26,6 +27,7 @@ static motion_detector_t s_det;
 static bool s_det_ready;
 static volatile bool s_relearn;
 static bool s_was_over;  /* previous frame was over the area threshold */
+static uint8_t s_luma;   /* mean luma of the latest thumbnail */
 
 static SemaphoreHandle_t s_status_lock;
 static watch_status_t s_status;
@@ -37,6 +39,7 @@ static void record(const motion_result_t *r)
     s_status.events = s_det.events;
     s_status.last_permille = r->changed_permille;
     s_status.in_motion = r->motion;
+    s_status.mean_luma = s_luma;
     if (r->new_event) {
         memmove(&s_status.event_uptime_s[1], &s_status.event_uptime_s[0],
                 sizeof(s_status.event_uptime_s[0]) * (WATCH_EVENT_LOG - 1));
@@ -96,6 +99,7 @@ static bool analyse(camera_fb_t *fb, motion_result_t *r)
         ESP_LOGI(TAG, "watching the bay: %ux%u thumbnails", w, h);
     }
     motion_rgb565le_to_gray_boxed(s_rgb, dw, dh, s_box, s_gray);
+    s_luma = motion_mean_luma(s_gray, (size_t)w * h);
     return motion_update(&s_det, s_gray, r);
 }
 
@@ -143,6 +147,11 @@ static void watch_task(void *arg)
             led_motion();
         }
         const int64_t led_us = esp_timer_get_time();
+        if (r.motion) {
+            /* Lights only on confirmed motion: a one-frame glitch may blink
+             * the LED, but never switches a lamp. */
+            lights_motion(s_luma);
+        }
         t.n++;
         timing_add(&t.age_sum_us, &t.age_max_us, got_us - captured_us);
         timing_add(&t.check_sum_us, &t.check_max_us, led_us - got_us);

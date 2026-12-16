@@ -33,7 +33,8 @@ The M5Cam sits high on the back wall of the garage, looking at the bay and
 the door. A USB charger powers it, and it joins the home Wi-Fi. Anyone on
 that Wi-Fi watches with a phone or laptop browser. Nothing goes through the
 cloud. The car parks in the bay. The existing opener lifts the door and is
-not touched by Baywatch today.
+not touched by Baywatch today. LIFX bulbs on the same Wi-Fi
+can be switched by the camera ({doc}`lights`).
 
 ```{figure} model/svg/garage-setup.svg
 :alt: Interconnection view of TypicalGarage

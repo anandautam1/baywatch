@@ -20,6 +20,7 @@ hardware
 architecture
 system-model
 motion
+lights
 web-api
 configuration
 software-factory
