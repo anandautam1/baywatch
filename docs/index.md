@@ -18,6 +18,7 @@ overview
 getting-started
 hardware
 architecture
+resources
 system-model
 motion
 lights
@@ -40,6 +41,7 @@ decisions/index
 
 research/resolution
 research/matter-homekit-garage
+research/ota-over-wifi
 ```
 
 ```{toctree}

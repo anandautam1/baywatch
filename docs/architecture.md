@@ -43,6 +43,8 @@ turn.
 
 ## Memory budget (no PSRAM, VGA)
 
+Full breakdown with sources: {doc}`resources`.
+
 | Item | Size |
 |---|---|
 | JPEG frame buffer (width × height / 5) | 61 KB |
