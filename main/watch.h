@@ -12,6 +12,7 @@ typedef struct {
     uint32_t event_uptime_s[WATCH_EVENT_LOG];  /* newest first */
     uint16_t event_permille[WATCH_EVENT_LOG];
     uint8_t event_count;        /* valid entries in the log */
+    uint8_t mean_luma;          /* bay brightness 0..255 (light meter) */
 } watch_status_t;
 
 /* Start the bay watcher: a task that checks frames for motion. */
