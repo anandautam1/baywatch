@@ -21,7 +21,7 @@ partition.
 | Static DRAM | 57,800 B (32 %) | 180,736 B | rest becomes heap (CI) | |
 | App partition | 953,696 B (62 %) | 1,536,000 B | 582 KB (CI) | |
 | Flash chip | ~1.5 MB partitioned | 4 MB | ~2.4 MB not partitioned (code) | no |
-| Sockets | up to 14 | 16 | 2 (code) | when browsers stay connected |
+| Sockets | up to 15 | 16 | 1 (code) | when browsers stay connected |
 | Free GPIOs | LED on 14 | 4, 12, 13, 14 | 4, 12, 13 (code) | |
 
 ## Flash
@@ -87,6 +87,7 @@ servers and the motion task are up (measured, {doc}`research/resolution`):
 | Motion background + grey image | 9.6 KB | code (`motion.c`, `watch.c`) | static `s_gray` is in `.bss` |
 | `baywatch` motion task stack | 6,144 B | code (`watch.c`) | |
 | `led` task stack | 2,560 B | code (`led.c`) | |
+| `lights` task stack | 4,096 B | code (`lights.c`) | LIFX discovery, polling, routine |
 | httpd port 80 task stack | 4,096 B | code (`HTTPD_DEFAULT_CONFIG`) | |
 | httpd port 81 task stack | 4,096 B | code | |
 | Per open socket (lwIP PCB + buffers) | a few hundred B to ~2 KB | not measured | grows with traffic |
@@ -105,6 +106,7 @@ buffer difference (46,080 B) to within the noise of the other allocations.
 |---|---|---|---|---|
 | `baywatch` (motion) | 4 | 1 | 6,144 B | one frame every ~300 ms at VGA: JPEG decode at 1/8, grey, compare |
 | `led` | 6 | any | 2,560 B | sleeps until notified |
+| `lights` | 3 | any | 4,096 B | LIFX UDP: discovery, polling, commands, routine ({doc}`lights`) |
 | httpd :80 | 5 | any | 4,096 B | page, `/status`, `/capture.jpg`, `/orientation` |
 | httpd :81 | 5 | any | 4,096 B | `/stream`, yields one tick per frame |
 | Wi-Fi, lwIP, event loop | ESP-IDF defaults | 0 mostly | ESP-IDF defaults | |
@@ -124,7 +126,8 @@ stream (~6 fps at VGA, measured) and motion checks take turns.
 | mDNS | 1 |
 | Page clients (port 80, LRU purge) | up to 6 |
 | Stream clients (port 81, LRU purge) | up to 3 |
-| **Spare** | **2** |
+| LIFX UDP (`lights` task) | 1 |
+| **Spare** | **1** |
 
 ## GPIO (code, {doc}`hardware`)
 
@@ -141,5 +144,5 @@ stream (~6 fps at VGA, measured) and motion checks take turns.
 
 | Namespace | Keys |
 |---|---|
-| `baywatch` | `vflip`, `hmirror` |
+| `baywatch` | `vflip`, `hmirror`, `lx_en`, `lx_dark`, `lx_off`, `lx_pick` (LIFX routine) |
 | ESP-IDF Wi-Fi (`nvs.net80211`) | Wi-Fi state, written by the driver |

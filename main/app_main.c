@@ -10,6 +10,8 @@
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "led.h"
+#include "lights.h"
+#include "sdkconfig.h"
 #include "nvs_flash.h"
 #include "watch.h"
 #include "web.h"
@@ -45,6 +47,11 @@ void app_main(void)
     ESP_ERROR_CHECK(wifi_start());
     watch_start();
     ESP_ERROR_CHECK(web_start());
+#if CONFIG_BAYWATCH_LIFX
+    if (!wifi_is_ap() && lights_start() != ESP_OK) {
+        ESP_LOGE(TAG, "LIFX lights unavailable: the camera still works");
+    }
+#endif
 
     ESP_LOGI(TAG, "free RAM: %u bytes (largest block %u)", (unsigned)esp_get_free_heap_size(),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));

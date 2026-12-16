@@ -37,6 +37,15 @@
          background: var(--hazard); color: var(--ink); text-decoration: none; font: inherit; font-weight: 700;
          cursor: pointer; }
   .btn.on { background: var(--steel); color: var(--hazard); }
+  .lights { grid-column: 1 / -1; }
+  .lights .row { display: grid; grid-template-columns: 1fr auto 140px auto; gap: 10px; align-items: center;
+                 padding: 8px 0; border-bottom: 1px dashed #ddd; font-size: 14px; }
+  .lights .row .btn { margin: 0; min-width: 56px; }
+  .lights .off { opacity: .5; }
+  .lights label { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; margin-right: 14px; }
+  .lights select { font: inherit; }
+  .lamp { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #bbb; margin-right: 6px; }
+  .lamp.lit { background: var(--hazard); box-shadow: 0 0 6px var(--hazard); }
 </style>
 </head>
 <body>
@@ -68,6 +77,18 @@
     </dl>
     <h2 style="margin-top:14px">Bay log</h2>
     <ul id="log"><li class="muted">All quiet in the bay.</li></ul>
+  </section>
+  <section class="card lights">
+    <h2>Lights (LIFX) <button class="btn" id="rescan" type="button" style="margin:0 0 0 8px">Rescan</button></h2>
+    <div>
+      <label><input type="checkbox" id="rt-en"> Movement switches picked lights on</label>
+      <label><input type="checkbox" id="rt-dark"> only when the bay is dark <span class="muted" id="rt-luma"></span></label>
+      <label>off after <select id="rt-off">
+        <option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option>
+        <option value="600">10 min</option><option value="900">15 min</option><option value="1800">30 min</option>
+      </select> of quiet</label>
+    </div>
+    <div id="lights"><p class="muted">Looking for lights&hellip;</p></div>
   </section>
 </main>
 <script>
@@ -107,6 +128,53 @@
   $("vflip").onclick = () => setOrient("vflip");
   $("hmirror").onclick = () => setOrient("hmirror");
   poll(); setInterval(poll, 1000);
+
+  // ---- LIFX lights: the ESP talks to the bulbs; the page only asks the ESP
+  const get = (url) => fetch(url, { cache: "no-store" });
+  function lightRow(l) {
+    const row = document.createElement("div");
+    row.className = "row" + (l.online ? "" : " off");
+    const name = document.createElement("div");
+    const lamp = document.createElement("span");
+    lamp.className = "lamp" + (l.on ? " lit" : "");
+    name.append(lamp, l.label || l.id);
+    if (!l.online) name.append(" (offline)");
+    if (l.routine_on) name.append(" \u{1F6A8}");
+    const sw = document.createElement("button");
+    sw.className = "btn" + (l.on ? " on" : ""); sw.type = "button";
+    sw.textContent = l.on ? "On" : "Off";
+    sw.onclick = async () => { await get(`/lights/set?id=${l.id}&power=${l.on ? 0 : 1}`); setTimeout(pollLights, 300); };
+    const dim = document.createElement("input");
+    dim.type = "range"; dim.min = 1; dim.max = 100; dim.value = l.brightness;
+    dim.title = l.brightness + "%";
+    dim.onchange = async () => { await get(`/lights/set?id=${l.id}&brightness=${dim.value}`); setTimeout(pollLights, 300); };
+    const pick = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.checked = l.picked;
+    box.onchange = () => get(`/lights/routine?id=${l.id}&pick=${+box.checked}`);
+    pick.append(box, "routine");
+    row.append(name, sw, dim, pick);
+    return row;
+  }
+  async function pollLights() {
+    const list = $("lights");
+    if (list.contains(document.activeElement) && document.activeElement.type === "range") return;  // dragging
+    try {
+      const d = await (await get("/lights")).json();
+      if (!d.enabled) { list.innerHTML = '<p class="muted">LIFX is off (no Wi-Fi station or disabled in menuconfig).</p>'; return; }
+      const r = d.routine;
+      $("rt-en").checked = r.enabled; $("rt-dark").checked = r.only_dark;
+      $("rt-off").value = String(r.off_after_s);
+      $("rt-luma").textContent = `(now ${r.dark ? "dark" : "bright"}: ${r.luma}/255, dark below ${r.dark_below})`;
+      const lights = [...d.lights].sort((a, b) => (a.label || a.id).localeCompare(b.label || b.id));
+      list.replaceChildren(...(lights.length ? lights.map(lightRow) : [Object.assign(document.createElement("p"), { className: "muted", textContent: "No LIFX lights found yet." })]));
+    } catch (e) { /* keep the last list */ }
+  }
+  $("rescan").onclick = async () => { await get("/lights/scan"); setTimeout(pollLights, 1500); };
+  $("rt-en").onchange = (e) => get(`/lights/routine?enabled=${+e.target.checked}`);
+  $("rt-dark").onchange = (e) => get(`/lights/routine?only_dark=${+e.target.checked}`);
+  $("rt-off").onchange = (e) => get(`/lights/routine?off_after_s=${e.target.value}`);
+  pollLights(); setInterval(pollLights, 3000);
 </script>
 </body>
 </html>

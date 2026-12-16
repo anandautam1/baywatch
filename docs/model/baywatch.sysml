@@ -85,6 +85,10 @@ package Baywatch {
         part def UsbCharger { port out5V : ~UsbPowerPort; }
         part def WiFiRouter { port lan : ~WiFiPort; port phones : ~WiFiPort; }
         part def Phone { doc /* iPhone or laptop with a browser. */ port wifi : WiFiPort; }
+        part def LifxBulb {
+            doc /* LIFX smart bulb; LAN protocol on UDP 56700, no cloud. */
+            port wifi : WiFiPort;
+        }
     }
 
     /* --------------------------------------------- the garage (setup) */
@@ -114,11 +118,13 @@ package Baywatch {
             part charger : UsbCharger;
             part router : WiFiRouter;
             part phone : Phone;
+            part lights : LifxBulb[1..*];
 
             connect bay.aperture to camera.lens;
             connect charger.out5V to camera.usb;
             connect camera.antenna to router.lan;
             connect phone.wifi to router.phones;
+            connect lights.wifi to router.phones;  // the camera switches them over Wi-Fi
             connect car to bay;      // parks in the bay
             connect opener to door;  // lifts the door
         }
@@ -132,18 +138,20 @@ package Baywatch {
 
         part def CameraDriver { doc /* esp32-camera; pin map detected at boot. */ }
         part def FrameBuffer { doc /* One JPEG buffer, width x height / 5 bytes (61 KB at VGA). */ }
-        part def MotionTask { doc /* Every 250 ms: decode 1/8, box-average, compare to background. */ }
-        part def LedTask { doc /* Blinks while movement was seen in the last 2 s. */ }
-        part def PageServer { doc /* Port 80: /, /status, /capture.jpg, /orientation. */ }
+        part def MotionTask { doc /* Every ~300 ms: decode 1/8, box-average, compare to background. */ }
+        part def LedTask { doc /* Wakes on the first frame over the threshold; blinks for 2 s. */ }
+        part def LightsTask { doc /* One UDP socket: LIFX discovery, polling, control, movement routine. */ }
+        part def PageServer { doc /* Port 80: /, /status, /capture.jpg, /orientation, /lights. */ }
         part def StreamServer { doc /* Port 81: /stream (MJPEG). */ }
         part def WiFiManager { doc /* Home network from sdkconfig.local, else own access point; mDNS. */ }
-        part def Nvs { doc /* Saved settings: vflip, hmirror. */ }
+        part def Nvs { doc /* Saved settings: vflip, hmirror, lights routine. */ }
 
         part def Firmware {
             part driver : CameraDriver;
             part buffer : FrameBuffer;
             part detector : MotionTask;
             part led : LedTask;
+            part lights : LightsTask;
             part web : PageServer;
             part streamer : StreamServer;
             part net : WiFiManager;
@@ -158,6 +166,10 @@ package Baywatch {
             connect web to settings;
             connect web to net;
             connect streamer to net;
+            connect detector to lights;
+            connect web to lights;
+            connect lights to settings;
+            connect lights to net;
         }
 
         /* Motion detection behaviour */

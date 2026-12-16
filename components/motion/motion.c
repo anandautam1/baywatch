@@ -84,6 +84,18 @@ bool motion_update(motion_detector_t *det, const uint8_t *gray, motion_result_t 
     return true;
 }
 
+uint8_t motion_mean_luma(const uint8_t *gray, size_t n)
+{
+    if (!gray || n == 0) {
+        return 0;
+    }
+    uint32_t sum = 0;
+    for (size_t i = 0; i < n; i++) {
+        sum += gray[i];
+    }
+    return (uint8_t)((sum + n / 2) / n);
+}
+
 static inline uint8_t luma_le(const uint8_t *p)
 {
     const uint16_t px = (uint16_t)(p[0] | (p[1] << 8));

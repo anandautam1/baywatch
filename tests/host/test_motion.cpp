@@ -283,3 +283,13 @@ TEST(Rgb565, GreenLsbNoiseIsSmall)
 }
 
 }  // namespace
+
+TEST(MeanLuma, AveragesAndRounds)
+{
+    const uint8_t dark[4] = {10, 10, 11, 11};
+    EXPECT_EQ(motion_mean_luma(dark, 4), 11);  // 10.5 rounds up
+    std::vector<uint8_t> bright(4800, 200);
+    EXPECT_EQ(motion_mean_luma(bright.data(), bright.size()), 200);
+    EXPECT_EQ(motion_mean_luma(dark, 0), 0);
+    EXPECT_EQ(motion_mean_luma(nullptr, 4), 0);
+}

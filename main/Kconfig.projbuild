@@ -97,6 +97,21 @@ menu "Baywatch"
                 of your LED. Leave this off in normal builds.
     endmenu
 
+    menu "LIFX lights"
+        config BAYWATCH_LIFX
+            bool "Discover and control LIFX lights on the LAN"
+            default y
+            help
+                UDP port 56700, no cloud. Lights appear on the page; the
+                routine can switch picked lights on when the bay sees
+                movement. Station mode only. Uses one socket.
+
+        config BAYWATCH_LIFX_FADE_MS
+            int "Fade time for on/off (ms)"
+            range 0 10000
+            default 1000
+    endmenu
+
     menu "Motion detection"
         config BAYWATCH_MOTION_PIXEL_THRESHOLD
             int "Per-pixel change threshold (1-255)"
