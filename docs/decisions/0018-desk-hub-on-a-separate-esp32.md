@@ -61,8 +61,11 @@ Constraints known before starting:
     the device already knows the Wi-Fi, so CHIPoBLE is off and NimBLE
     stays the desk's alone. Window Covering (lift) endpoint, driven through
     the same mailbox and safety code. esp-matter `release/v1.5` on ESP-IDF
-    v5.5.5, pinned by commit and Docker image digest. Results:
-    {doc}`../desk` ("Matter").
+    v5.5.5, pinned by commit and Docker image digest. It fits: 1,519,807 B,
+    77 % of a 1,920 KB slot, so **both builds keep two app slots** (updates
+    over Wi-Fi later) and share one partition table. RAM is the tight part
+    (about 34-39 KB free with no fabric); an ESP32-S3 is the way out if a
+    commissioned board is not stable. Results: {doc}`../desk` ("Matter").
 
 ## Alternatives considered
 - **Add the desk to the M5Cam image:** no RAM for Matter, unknown BLE range
@@ -92,5 +95,8 @@ Constraints known before starting:
 - Hardware, 2026-12-28 ({doc}`../desk`): the lite build booted on an
   ESP32-D0WDQ6, joined Wi-Fi, served the page and API (all the POST and
   CORS checks behaved as designed), and found a real Linak desk by name.
+- Hardware, 2026-12-29: the Matter build booted on the same board, joined
+  Wi-Fi, opened the commissioning window and kept the web page and the BLE
+  scan working. Commissioning was not tried (see {doc}`../desk`).
 - Camera image: 965,360 B before and after; only the 69 bytes of build date
   and checksum differ.

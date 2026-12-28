@@ -121,6 +121,47 @@ jobs:
             apps/desk/build-${{ matrix.preset }}/flash_args
           if-no-files-found: error
 
+  desk-matter:
+    name: Desk firmware (matter, not in the gate)
+    runs-on: ubuntu-24.04
+    # Not part of CI OK: the pinned esp-matter image is ~24 GB unpacked,
+    # close to what a hosted runner has free. Same image and commands as
+    # `just desk-build matter`, without Wi-Fi credentials.
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        run: |
+          mkdir -p apps/desk/build-matter/.home
+          docker run --rm -v "$PWD:/project" -u "$(id -u):$(id -g)" \
+            -e HOME=/project/apps/desk/build-matter/.home \
+            espressif/esp-matter@sha256:754b91c1b985793d58f2f750c73ed664180546c5ca9ee783ee3b0560552e169b \
+            sh -c 'idf.py -C /project/apps/desk -B /project/apps/desk/build-matter \
+                     -D SDKCONFIG=/project/apps/desk/build-matter/sdkconfig \
+                     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.matter" \
+                     -D DESK_MATTER=1 build && idf.py -C /project/apps/desk -B /project/apps/desk/build-matter size' \
+            2>&1 | tee build.log
+          test "${PIPESTATUS[0]}" -eq 0
+          if grep -E "/project/(apps/desk/main|components)/[^ ]+:[0-9]+:[0-9]+: warning:" build.log; then
+            echo "::error::compiler warnings in project code"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-matter
+          path: |
+            apps/desk/build-matter/baywatch-desk.bin
+            apps/desk/build-matter/baywatch-desk.elf
+            apps/desk/build-matter/bootloader/bootloader.bin
+            apps/desk/build-matter/partition_table/partition-table.bin
+            apps/desk/build-matter/ota_data_initial.bin
+            apps/desk/build-matter/flash_args
+          if-no-files-found: error
+
   docs:
     name: Docs (Sphinx, Python 3.15)
     runs-on: ubuntu-24.04

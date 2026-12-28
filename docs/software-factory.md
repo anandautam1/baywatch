@@ -22,6 +22,7 @@ branch ─▶ just test + just build (+ hardware check) ─▶ PR ─▶ CI ─�
 | Firmware build (default) | `espressif/idf:v5.3.2`, no PSRAM; fails on warnings in project code |
 | Firmware build (psram) | same, with `ci/sdkconfig.psram` |
 | Desk firmware (lite, oled) | `apps/desk` in `espressif/idf:v5.5.5`; fails on warnings in project code ({doc}`desk`) |
+| Desk firmware (matter) | Pinned esp-matter image; same warning check; **not** part of CI OK (the image is ~24 GB unpacked) |
 | Docs | SysML v2 model checked and diagrams redrawn (Java 21, Graphviz), then Sphinx with Python 3.15, warnings are errors |
 | **CI OK** | passes only if all of the above pass: the one required check |
 
