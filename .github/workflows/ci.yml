@@ -74,6 +74,53 @@ jobs:
             build-${{ matrix.variant }}/flasher_args.json
           if-no-files-found: error
 
+  desk:
+    name: Desk firmware (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    # Baywatch Desk (apps/desk): ESP-IDF v5.5.5, same image as the Justfile.
+    container: espressif/idf:v5.5.5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: lite            # default: BLE + web page
+            defaults: sdkconfig.defaults
+          - preset: oled            # plus SSD1306 display
+            defaults: sdkconfig.defaults;presets/oled.conf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        working-directory: apps/desk
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          . "$IDF_PATH/export.sh"
+          idf.py -B "build-${{ matrix.preset }}" \
+                 -D SDKCONFIG="build-${{ matrix.preset }}/sdkconfig" \
+                 -D SDKCONFIG_DEFAULTS="${{ matrix.defaults }}" \
+                 build 2>&1 | tee build.log
+          test "${PIPESTATUS[0]}" -eq 0
+          if grep -E "$GITHUB_WORKSPACE/(apps/desk/main|components)/[^ ]+:[0-9]+:[0-9]+: warning:" build.log; then
+            echo "::error::compiler warnings in project code"; exit 1
+          fi
+      - name: Size
+        shell: bash
+        working-directory: apps/desk
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -B "build-${{ matrix.preset }}" size
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-${{ matrix.preset }}
+          path: |
+            apps/desk/build-${{ matrix.preset }}/baywatch-desk.bin
+            apps/desk/build-${{ matrix.preset }}/baywatch-desk.elf
+            apps/desk/build-${{ matrix.preset }}/bootloader/bootloader.bin
+            apps/desk/build-${{ matrix.preset }}/partition_table/partition-table.bin
+            apps/desk/build-${{ matrix.preset }}/ota_data_initial.bin
+            apps/desk/build-${{ matrix.preset }}/flash_args
+          if-no-files-found: error
+
   docs:
     name: Docs (Sphinx, Python 3.15)
     runs-on: ubuntu-24.04
@@ -101,12 +148,13 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [host-tests, firmware, docs]
+    needs: [host-tests, firmware, desk, docs]
     runs-on: ubuntu-24.04
     steps:
       - name: All jobs passed
         run: |
-          echo "host-tests: ${{ needs.host-tests.result }}, firmware: ${{ needs.firmware.result }}, docs: ${{ needs.docs.result }}"
+          echo "host-tests: ${{ needs.host-tests.result }}, firmware: ${{ needs.firmware.result }}, desk: ${{ needs.desk.result }}, docs: ${{ needs.docs.result }}"
           test "${{ needs.host-tests.result }}" = success
           test "${{ needs.firmware.result }}" = success
+          test "${{ needs.desk.result }}" = success
           test "${{ needs.docs.result }}" = success

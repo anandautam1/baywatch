@@ -1,0 +1,4 @@
+# Copy to apps/desk/sdkconfig.local (git-ignored) to join your Wi-Fi instead
+# of starting the BAYWATCH-DESK-XXXX access point. Then: just desk-clean
+CONFIG_DESK_STA_SSID="your-wifi"
+CONFIG_DESK_STA_PASSWORD="your-password"

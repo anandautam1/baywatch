@@ -30,6 +30,10 @@ package Baywatch {
         port def LightPort { in item scene; }
         port def ButtonPort { in item press; }
         port def MagnetPort { in item doorClosed; }
+        port def BleLinkPort {
+            doc /* Bluetooth LE GATT link: commands out, height notifications in. */
+            inout item gatt;
+        }
     }
 
     /* ------------------------------------------------- hardware parts */
@@ -85,6 +89,19 @@ package Baywatch {
         part def UsbCharger { port out5V : ~UsbPowerPort; }
         part def WiFiRouter { port lan : ~WiFiPort; port phones : ~WiFiPort; }
         part def Phone { doc /* iPhone or laptop with a browser. */ port wifi : WiFiPort; }
+        part def LinakDesk {
+            doc /* Linak DPG standing desk (e.g. IKEA IDASEN). Motors and its own
+                 * collision detection; accepts one BLE connection. */
+            port ble : ~BleLinkPort;
+        }
+        part def DeskHub {
+            doc /* Baywatch Desk: a classic ESP32 near the desk (apps/desk). */
+            part mcu : ESP32;
+            port ble : BleLinkPort;
+            port antenna : WiFiPort;
+            port usb : UsbPowerPort;
+            bind antenna = mcu.wifi;
+        }
         part def LifxBulb {
             doc /* LIFX smart bulb; LAN protocol on UDP 56700, no cloud. */
             port wifi : WiFiPort;
@@ -210,9 +227,91 @@ package Baywatch {
         }
     }
 
+
+    /* ------------------------------------------------ Baywatch Desk */
+    package Desk {
+        doc /* A separate firmware on a second ESP32 that holds the only BLE
+             * connection to a Linak desk and shares it over Wi-Fi (decision 0018). */
+        private import Ports::*;
+        private import Hardware::*;
+
+        part def HomeOffice {
+            doc /* The desk, the hub within BLE range, and phones on the home Wi-Fi. */
+            part desk : LinakDesk;
+            part hub : DeskHub;
+            part charger : UsbCharger;
+            part router : WiFiRouter;
+            part phones : Phone[1..*];
+
+            connect hub.ble to desk.ble;
+            connect charger.out5V to hub.usb;
+            connect hub.antenna to router.lan;
+            connect phones.wifi to router.phones;
+        }
+        part office : HomeOffice;
+
+        part def DeskTask { doc /* Owns the BLE connection; runs the move safety (components/linak). */ }
+        part def NimbleHost { doc /* NimBLE central: scan, connect, bond, GATT. */ }
+        part def Mailbox { doc /* Stop has priority; a new target replaces the old one. */ }
+        part def DeskPage { doc /* Port 80: page, /status, JSON POST actions, no CORS. */ }
+        part def MatterNode { doc /* Optional: Window Covering (lift) over Wi-Fi. */ }
+        part def Oled { doc /* Optional SSD1306: height in cm, arrow, NO DESK. */ }
+        part def DeskWiFi { doc /* sdkconfig.local network, else BAYWATCH-DESK-XXXX; baywatch-desk.local. */ }
+        part def DeskNvs { doc /* Chosen desk, presets, calibration, bonds. Never a move. */ }
+
+        part def DeskFirmware {
+            part task : DeskTask;
+            part ble : NimbleHost;
+            part mailbox : Mailbox;
+            part web : DeskPage;
+            part matter : MatterNode[0..1];
+            part oled : Oled[0..1];
+            part net : DeskWiFi;
+            part settings : DeskNvs;
+
+            connect task to ble;
+            connect web to mailbox;
+            connect matter to mailbox;
+            connect mailbox to task;
+            connect task to oled;
+            connect task to settings;
+            connect web to net;
+            connect matter to net;
+        }
+
+        attribute def MoveRequested;
+        attribute def TargetReached;
+        attribute def Stalled;
+        attribute def WrongWay;
+        attribute def NoNotification;
+        attribute def MoveTimeout;
+        attribute def StopPressed;
+        attribute def LinkLost;
+
+        state def DeskMove {
+            doc /* One move. Never entered at boot, on reconnect or from a stored
+                 * value; nothing resumes a move after LinkLost. */
+            entry; then idle;
+
+            state idle { doc /* Height reports only (also when the desk's own buttons are used). */ }
+            accept MoveRequested then moving;
+
+            state moving { doc /* Wake, stop, target; target again every 300 ms. */ }
+            accept MoveRequested then moving;
+            accept TargetReached then idle;
+            accept Stalled then idle;
+            accept WrongWay then idle;
+            accept NoNotification then idle;
+            accept MoveTimeout then idle;
+            accept StopPressed then idle;
+            accept LinkLost then idle;
+        }
+    }
+
     /* ---------------------------------------------------- requirements */
     package Requirements {
         private import Garage::*;
+        private import Desk::*;
 
         requirement def LiveView {
             doc /* The bay shall be viewable live in a browser on the local network. */
@@ -232,7 +331,19 @@ package Baywatch {
             doc /* Without configuration the camera shall offer its own access point. */
         }
 
+        requirement def DeskMoveSafety {
+            doc /* Desk targets shall be clamped to configured limits, and a move
+                 * shall stop when reached, stalled, moving the wrong way, silent
+                 * for 1 s or too long; a lost link shall abandon it for good. */
+        }
+        requirement def NoCrossSiteMoves {
+            doc /* Nothing that moves the desk shall be reachable by a GET or a
+                 * cross-site request (JSON POST only, no CORS). */
+        }
+
         requirement liveView : LiveView;
+        requirement deskSafety : DeskMoveSafety;
+        requirement noCrossSite : NoCrossSiteMoves;
         requirement movementAlarm : MovementAlarm;
         requirement noCloud : NoCloud;
         requirement noSecrets : NoSecretsInRepo;
@@ -242,6 +353,9 @@ package Baywatch {
         satisfy movementAlarm by garage.camera;
         satisfy noCloud by garage.camera;
         satisfy outOfTheBox by garage.camera;
+        satisfy deskSafety by office.hub;
+        satisfy noCrossSite by office.hub;
+        satisfy noCloud by office.hub;
     }
 
     /* ------------------------------------------- planned: door control */

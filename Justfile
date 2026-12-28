@@ -7,6 +7,13 @@
 #   just monitor /dev/cu.usbserial-XXXX  # serial log
 #   just go /dev/cu.usbserial-XXXX       # build + flash + monitor
 #
+# Baywatch Desk (apps/desk, a second ESP32; docs/desk.md):
+#   just desk-build                      # default "lite" preset: BLE + web page
+#   just desk-build oled                 # add presets (apps/desk/presets/*.conf)
+#   just desk-build-matter               # Matter over Wi-Fi (esp-matter image)
+#   just desk-flash /dev/cu.usbserial-XXXX [presets...]
+#   just desk-monitor /dev/cu.usbserial-XXXX [presets...]
+#
 # Docker Desktop on macOS cannot pass USB devices into containers, so flashing
 # and the monitor run on the host. Wi-Fi credentials go in sdkconfig.local
 # (git-ignored); see sdkconfig.local.example.
@@ -16,6 +23,10 @@ set shell := ["sh", "-cu"]
 idf_image := "espressif/idf:v5.3.2"
 project_dir := justfile_directory()
 defaults := if path_exists(project_dir / "sdkconfig.local") == "true" { "sdkconfig.defaults;sdkconfig.local" } else { "sdkconfig.defaults" }
+# Desk: ESP-IDF v5.5.5 (what esp-matter release/v1.5 recommends) for both
+# variants; the Matter image is pinned by digest (esp-matter 669d4a9).
+desk_image := "espressif/idf:v5.5.5"
+matter_image := "espressif/esp-matter@sha256:754b91c1b985793d58f2f750c73ed664180546c5ca9ee783ee3b0560552e169b"
 idf := "docker run --rm -i -v \"" + project_dir + ":/project\" -w /project -u $(id -u):$(id -g) -e HOME=/tmp " + idf_image
 
 default:
@@ -74,3 +85,47 @@ docs-serve: docs
 # Remove build output (forces a full rebuild)
 clean:
     rm -rf build build-host build-model docs/_build
+
+# ------------------------------------------------------------ Baywatch Desk
+
+# Build the desk firmware; presets: oled, matter (see apps/desk/presets/)
+desk-build *presets:
+    #!/usr/bin/env sh
+    set -eu
+    cd "{{project_dir}}/apps/desk"
+    defaults="sdkconfig.defaults"; dir="build"; image="{{desk_image}}"; extra=""
+    for p in {{presets}}; do
+      case "$p" in
+        matter) defaults="$defaults;sdkconfig.matter"; image="{{matter_image}}"; extra="-D DESK_MATTER=1" ;;
+        *) [ -f "presets/$p.conf" ] || { echo "unknown preset '$p' (apps/desk/presets/)"; exit 1; }
+           defaults="$defaults;presets/$p.conf" ;;
+      esac
+      dir="$dir-$p"
+    done
+    # Wi-Fi: the desk's own sdkconfig.local, else the camera's (decision 0008)
+    if [ -f sdkconfig.local ]; then defaults="$defaults;sdkconfig.local";
+    elif [ -f ../../sdkconfig.local ]; then defaults="$defaults;../../sdkconfig.local"; fi
+    echo "desk build: $dir ($defaults)"
+    docker run --rm -i -v "{{project_dir}}:/project" -w /project/apps/desk -u $(id -u):$(id -g) -e HOME=/tmp "$image" \
+      idf.py -B "$dir" -D SDKCONFIG="$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra build
+
+# Build the Matter variant (needs the ~7 GB esp-matter image)
+desk-build-matter: (desk-build "matter")
+
+# Flash the desk firmware from the host (same presets as desk-build)
+desk-flash port *presets:
+    #!/usr/bin/env sh
+    set -eu
+    dir="build"; for p in {{presets}}; do dir="$dir-$p"; done
+    cd "{{project_dir}}/apps/desk/$dir" && uvx esptool --chip esp32 -p {{port}} -b 460800 write-flash "@flash_args"
+
+# Desk serial log (Ctrl-] to quit)
+desk-monitor port *presets:
+    #!/usr/bin/env sh
+    set -eu
+    dir="build"; for p in {{presets}}; do dir="$dir-$p"; done
+    uvx --from esp-idf-monitor python -m esp_idf_monitor -p {{port}} "{{project_dir}}/apps/desk/$dir/baywatch-desk.elf"
+
+# Remove desk build output
+desk-clean:
+    rm -rf apps/desk/build apps/desk/build-* apps/desk/sdkconfig
