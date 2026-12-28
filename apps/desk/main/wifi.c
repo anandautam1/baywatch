@@ -164,6 +164,57 @@ esp_err_t wifi_start(void)
     return ESP_OK;
 }
 
+#if CONFIG_DESK_MATTER
+/* Matter mode: the Matter stack owns Wi-Fi (joins, reconnects, its own
+ * mDNS for commissioning). We only watch it, so the page shows the address,
+ * and add baywatch-desk.local as a delegated mDNS host next to Matter's
+ * own MAC-based host name. */
+static void on_matter_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        s_up = false;
+        return;
+    }
+    if (base != IP_EVENT || id != IP_EVENT_STA_GOT_IP) {
+        return;
+    }
+    const ip_event_got_ip_t *ev = (const ip_event_got_ip_t *)data;
+    snprintf(s_ip, sizeof(s_ip), IPSTR, IP2STR(&ev->ip_info.ip));
+    wifi_config_t wc;
+    if (esp_wifi_get_config(WIFI_IF_STA, &wc) == ESP_OK) {
+        strlcpy(s_ssid, (const char *)wc.sta.ssid, sizeof(s_ssid));
+    }
+    s_up = true;
+#if CONFIG_DESK_MDNS
+    mdns_ip_addr_t addr = {0};
+    addr.addr.type = ESP_IPADDR_TYPE_V4;
+    addr.addr.u_addr.ip4.addr = ev->ip_info.ip.addr;
+    mdns_delegate_hostname_remove(CONFIG_DESK_HOSTNAME);
+    if (mdns_delegate_hostname_add(CONFIG_DESK_HOSTNAME, &addr) == ESP_OK) {
+        mdns_service_add_for_host(NULL, "_http", "_tcp", CONFIG_DESK_HOSTNAME, 80, NULL, 0);
+        ESP_LOGI(TAG, "open http://%s/ or http://%s.local/", s_ip, CONFIG_DESK_HOSTNAME);
+        return;
+    }
+#endif
+    ESP_LOGI(TAG, "open http://%s/", s_ip);
+}
+
+void wifi_attach_matter(void)
+{
+    esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, on_matter_event, NULL);
+    esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_matter_event, NULL);
+    /* Already joined before we registered (Matter connects at start)? */
+    esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    esp_netif_ip_info_t ip;
+    if (sta && esp_netif_get_ip_info(sta, &ip) == ESP_OK && ip.ip.addr != 0) {
+        ip_event_got_ip_t ev = {0};
+        ev.ip_info = ip;
+        on_matter_event(NULL, IP_EVENT, IP_EVENT_STA_GOT_IP, &ev);
+    }
+}
+#endif
+
 bool wifi_is_ap(void) { return s_ap; }
 bool wifi_connected(void) { return s_up; }
 const char *wifi_ssid(void) { return s_ssid; }

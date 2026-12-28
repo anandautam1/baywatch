@@ -93,10 +93,12 @@ desk-build *presets:
     #!/usr/bin/env sh
     set -eu
     cd "{{project_dir}}/apps/desk"
-    defaults="sdkconfig.defaults"; dir="build"; image="{{desk_image}}"; extra=""
+    defaults="sdkconfig.defaults"; dir="build"; image="{{desk_image}}"; extra=""; docker_opts=""
     for p in {{presets}}; do
       case "$p" in
-        matter) defaults="$defaults;sdkconfig.matter"; image="{{matter_image}}"; extra="-D DESK_MATTER=1" ;;
+        matter) defaults="$defaults;sdkconfig.matter"; image="{{matter_image}}"; extra="-D DESK_MATTER=1"
+                # the Matter C++ build needs ~1 GB per job: 4 jobs fit an 8 GB Docker VM
+                docker_opts="--cpuset-cpus=0-3" ;;
         *) [ -f "presets/$p.conf" ] || { echo "unknown preset '$p' (apps/desk/presets/)"; exit 1; }
            defaults="$defaults;presets/$p.conf" ;;
       esac
@@ -105,9 +107,25 @@ desk-build *presets:
     # Wi-Fi: the desk's own sdkconfig.local, else the camera's (decision 0008)
     if [ -f sdkconfig.local ]; then defaults="$defaults;sdkconfig.local";
     elif [ -f ../../sdkconfig.local ]; then defaults="$defaults;../../sdkconfig.local"; fi
+    # Matter owns Wi-Fi: hand it the same credentials as its default station
+    # config, in a git-ignored file in the build directory
+    case "$defaults" in *sdkconfig.matter*)
+      mkdir -p "$dir"; : > "$dir/wifi.matter.conf"
+      for f in sdkconfig.local ../../sdkconfig.local; do
+        [ -f "$f" ] || continue
+        sed -nE -e 's/^CONFIG_(BAYWATCH|DESK)_STA_SSID=/CONFIG_DEFAULT_WIFI_SSID=/p' \
+               -e 's/^CONFIG_(BAYWATCH|DESK)_STA_PASSWORD=/CONFIG_DEFAULT_WIFI_PASSWORD=/p' "$f" >> "$dir/wifi.matter.conf"
+        break
+      done
+      defaults="$defaults;$dir/wifi.matter.conf" ;;
+    esac
     echo "desk build: $dir ($defaults)"
-    docker run --rm -i -v "{{project_dir}}:/project" -w /project/apps/desk -u $(id -u):$(id -g) -e HOME=/tmp "$image" \
-      idf.py -B "$dir" -D SDKCONFIG="$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra build
+    # HOME (component and pip caches) in the build directory on the host,
+    # not in the Docker VM's disk
+    mkdir -p "$dir/.home"
+    docker run --rm -i $docker_opts -v "{{project_dir}}:/project" -w /project/apps/desk -u $(id -u):$(id -g) \
+      -e HOME="/project/apps/desk/$dir/.home" "$image" \
+      idf.py -C /project/apps/desk -B "/project/apps/desk/$dir" -D SDKCONFIG="/project/apps/desk/$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra build
 
 # Build the Matter variant (needs the ~7 GB esp-matter image)
 desk-build-matter: (desk-build "matter")

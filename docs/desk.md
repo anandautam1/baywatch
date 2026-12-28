@@ -197,12 +197,113 @@ and every 2 s otherwise.
 
 ## Matter
 
-Milestone 2, `just desk-build-matter`. Window Covering (lift) endpoint.
-Matter lift is 0 % = fully open and 100 % = fully closed, so the highest
-limit is 0 % and the lowest 100 %; an app that shows "% open" rises with
-the desk. UpOrOpen, DownOrClose, GoToLiftPercentage and StopMotion go
-through the same mailbox and safety code. Results, commissioning and the
-size study: see the Matter section added with milestone 2.
+Milestone 2: `just desk-build matter` (or `just desk-build-matter`), then
+`just desk-flash PORT matter`. The web page stays on: the same page and API
+at `http://baywatch-desk.local/`, next to Matter.
+
+### What the desk looks like in Matter
+
+One **Window Covering** endpoint (endpoint 1), features *Lift* and
+*Position Aware Lift*. Matter lift is 0 % = fully open and 100 % = fully
+closed, so the **highest limit is 0 % and the lowest 100 %**: an app that
+shows "% open" rises with the desk.
+
+| Matter | Desk |
+|---|---|
+| UpOrOpen | move to `DESK_MAX_MM` |
+| DownOrClose | move to `DESK_MIN_MM` |
+| GoToLiftPercentage | move to that point between the limits |
+| StopMotion | stop (priority over anything queued) |
+| CurrentPositionLiftPercent100ths | height, updated at most every 500 ms while moving |
+| OperationalStatus | opening (up) / closing (down) while moving, also when the desk's own buttons move it |
+| TargetPositionLiftPercent100ths | set to the current position when a move ends |
+
+All four commands go through `desk_move_mm` / `desk_stop`, the same mailbox
+and move safety as the page. With no desk connected a move command answers
+**Failure** and nothing is queued. Attribute writes, values restored from
+flash and subscription restores never move the desk: the attribute callback
+ignores everything. Identify does nothing to the desk.
+
+`DESK_MATTER_CM_AS_LUX` (off by default) adds a Light Sensor endpoint whose
+MeasuredValue is `10000 × log10(cm) + 1`, so a controller shows the height
+in cm as lux (72 cm = 72 lux): handy for automations that only see sensors.
+
+### Commissioning
+
+On-network only. The Matter build is given the same Wi-Fi as the lite
+build: `just desk-build matter` writes `CONFIG_DEFAULT_WIFI_SSID` and
+`_PASSWORD` from `sdkconfig.local` into `build-matter/wifi.matter.conf`
+(git-ignored). The board joins the network at boot and advertises itself
+as commissionable (`_matterc._udp`). Bluetooth commissioning (CHIPoBLE) is
+off, so NimBLE stays the desk's alone.
+
+The serial log prints the pairing codes at boot:
+
+```text
+SetupQRCode: [MT:...]
+Manual pairing code: [34970112332]
+```
+
+These are the **development test** values (passcode 20202021,
+discriminator 3840) with Espressif's test certificates: a controller shows
+"uncertified device", and anyone on the network who knows the code can pair
+while the window is open. Not for production. Add it in the Home app (or
+Google Home, Home Assistant) with "More options" / the manual code.
+
+**Factory reset**: hold BOOT for `DESK_RESET_HOLD_S` (8 s). It stops the
+desk first, removes the Matter fabrics, erases NVS (desk choice, presets,
+bonds) and restarts. It never moves the desk.
+
+### Matter options
+
+| `sdkconfig.matter` | Why |
+|---|---|
+| `ENABLE_CHIPOBLE=n` | On-network commissioning; BLE is the desk's |
+| `USE_MINIMAL_MDNS=n` | Full mDNS component, shared with `baywatch-desk.local` |
+| `ENABLE_CHIP_SHELL=n`, `ENABLE_OTA_REQUESTOR=n` | Smaller image and less RAM |
+| `ESP_WIFI_SOFTAP_SUPPORT=y` | Kept (the light example turns it off) |
+| `ESP_MATTER_MAX_DYNAMIC_ENDPOINT_COUNT=3` | Root, Window Covering, optional Light Sensor |
+| `SUPPORT_*_CLUSTER=n` | The light example's list, except Window Covering |
+
+### Size and RAM (measured)
+
+| | lite | matter |
+|---|---|---|
+| App image (`idf.py size`) | 1,022,627 B | 1,519,807 B |
+| Share of a 1,920 KB slot | 53 % | 77 % (447 KB free) |
+| Static DRAM (`.data` + `.bss`) | 47,012 B | 91,336 B |
+| IRAM | 122,491 B (93.5 %) | 122,943 B (93.8 %) |
+| Free heap after boot | 111,424 B | 38,676 B (largest block 36,864 B) |
+| Free heap 80 s after boot (`/status`) | | 45,048 B, lowest 33,660 B |
+
+Build: esp-matter `669d4a9` (release/v1.5), ESP-IDF v5.5.5, Docker image
+`espressif/esp-matter@sha256:754b91c1…`. Heap measured 2026-12-29 on the
+ESP32-D0WDQ6 test board, with Wi-Fi joined and **no fabric and no desk
+connected**.
+
+**Decision: two app slots, not one large one.** The Matter image uses
+77 % of a 1,920 KB slot, so updates over Wi-Fi stay possible for both
+builds and the partition table is the same for both (switching between lite
+and Matter needs no erase).
+
+**RAM is the limit, not flash.** About 34-39 KB stays free with no fabric.
+A commissioned fabric, CASE sessions and subscriptions from a controller
+need more; whether a classic ESP32 stays stable with a fabric and a desk
+connected is not measured yet. If it is not, use an **ESP32-S3** (512 KB
+SRAM, same code: the project is kept portable) rather than cutting
+features.
+
+### Building the Matter variant
+
+- The esp-matter image is about 24 GB unpacked. The Matter C++ build uses
+  about 1 GB per compile job: `just desk-build matter` limits the container
+  to 4 CPUs so an 8 GB Docker VM does not run out of memory.
+- HOME (component and pip caches) is in `build-matter/.home` on the host,
+  not in the Docker VM's disk.
+- Matter has its own `dependencies.matter.lock`, so the lite lock stays
+  unchanged.
+- CI builds it in a separate job (`desk-matter`) that is **not** part of
+  CI OK: the image is close to what a hosted runner has free.
 
 ## Resources (lite preset)
 
@@ -253,6 +354,18 @@ PSRAM; the owner's M5Cam board, used as a test bench):
 - BLE scan: one Linak desk, `Desk XXXX`, found **by name only** (it does not
   advertise the control service UUID), random address type, −87 dBm.
 
+On 2026-12-29 the Matter build ran on the same board:
+
+- Boot, Wi-Fi join with the default station config, pairing codes printed,
+  commissioning window open on the network (`_matterc._udp` seen).
+- Web page in Matter mode: GET `/` 200, `/status` with `"matter":true`,
+  `baywatch-desk.local` resolves and `_http._tcp` "Baywatch Desk" is
+  advertised next to Matter's own mDNS host.
+- BLE desk scan still works with Matter running (1 desk found).
+- Free heap in [Size and RAM](#size-and-ram-measured).
+
 **Not verified yet:** connecting, pairing, height, any move, Stop mid-move,
 power loss mid-move, Wi-Fi and BLE drops, two phones at once, the OLED, and
-Matter. These are on the owner's checklist.
+**Matter commissioning** and every Matter command: `chip-tool` in the
+esp-matter image is IPv6-only and Docker on macOS has no IPv6 route to the
+LAN, so it could not reach the board. These are on the owner's checklist.
