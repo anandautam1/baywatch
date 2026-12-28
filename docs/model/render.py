@@ -47,6 +47,9 @@ VIEWS = [
     ("motion-states", "--view=state Baywatch::Software::MotionDetector"),
     ("check-frame", "--view=action Baywatch::Software::CheckFrame"),
     ("requirements", "--view=tree Baywatch::Requirements"),
+    ("desk-hub", "--view=interconnection Baywatch::Desk::HomeOffice --style=LR"),
+    ("desk-firmware", "--view=interconnection Baywatch::Desk::DeskFirmware"),
+    ("desk-move", "--view=state Baywatch::Desk::DeskMove"),
     ("door-control", "--view=interconnection Baywatch::PlannedDoorControl::GarageWithDoorControl --style=LR"),
 ]
 

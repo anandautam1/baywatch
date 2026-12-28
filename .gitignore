@@ -9,3 +9,9 @@ sdkconfig.local
 .vscode/
 docs/_build/
 __pycache__/
+apps/desk/build/
+apps/desk/build-*/
+apps/desk/sdkconfig
+apps/desk/sdkconfig.old
+apps/desk/sdkconfig.local
+apps/desk/managed_components/

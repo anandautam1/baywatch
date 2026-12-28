@@ -41,6 +41,9 @@ main/                    app: camera bring-up, Wi-Fi, web server, motion task, L
   web/index.html         the bay page (embedded in the firmware)
 components/motion/       motion detector (plain C, no ESP-IDF dependency)
 components/m5cam_board/  M5Cam pin maps (plain C, no ESP-IDF dependency)
+components/lifx/         LIFX LAN protocol (plain C)
+components/linak/        Linak desk protocol and move safety (plain C, desk hub only)
+apps/desk/               Baywatch Desk: separate firmware for a second ESP32 (docs/desk.md)
 tests/host/              GoogleTest unit tests for both components
 ci/sdkconfig.psram       config overlay for PSRAM boards
 docs/                    this site (Sphinx + MyST)

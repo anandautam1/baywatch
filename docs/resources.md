@@ -96,6 +96,11 @@ servers and the motion task are up (measured, {doc}`research/resolution`):
 The difference between QVGA and VGA free heap (~41 KB) matches the frame
 buffer difference (46,080 B) to within the noise of the other allocations.
 
+**The desk hub** is a separate firmware on its own board ({doc}`desk`, resource table there).
+`components/linak` is in the camera's component list, but nothing in the
+camera references it: on 2026-12-28 the camera image was 965,360 B with and
+without it, identical except the 69 bytes of build date and checksum.
+
 **What does not fit**: SVGA (96 KB frame buffer) and a second frame buffer
 (no double buffering), TLS servers alongside the camera, and Matter
 (about 195 KB RAM; {doc}`research/matter-homekit-garage`).
