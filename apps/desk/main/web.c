@@ -22,6 +22,9 @@
 #include "esp_timer.h"
 #include "sdkconfig.h"
 #include "wifi.h"
+#include "ota.h"
+#include "esp_app_desc.h"
+#include "esp_ota_ops.h"
 
 static const char *TAG = "web";
 
@@ -34,6 +37,11 @@ extern const char index_html_end[] asm("_binary_index_html_end");
 #define MATTER_JSON "true"
 #else
 #define MATTER_JSON "false"
+#endif
+#if CONFIG_DESK_LED
+#define LED_JSON "true"
+#else
+#define LED_JSON "false"
 #endif
 
 static void json_escape(const char *s, char *out, size_t cap)
@@ -141,7 +149,9 @@ static esp_err_t status_handler(httpd_req_t *req)
     } else {
         strlcpy(target, "null", sizeof(target));
     }
-    char json[900];
+    const esp_app_desc_t *app = esp_app_get_description();
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    char json[1024];
     const int n = snprintf(
         json, sizeof(json),
         "{\"connected\":%s,\"state\":\"%s\",\"height_mm\":%s,\"speed\":%.1f,"
@@ -152,6 +162,7 @@ static esp_err_t status_handler(httpd_req_t *req)
         "\"desk\":{\"chosen\":%s,\"addr\":\"%s\",\"name\":\"%s\"},\"scanning\":%s,"
         "\"error\":\"%s\",\"matter\":" MATTER_JSON ","
         "\"wifi\":{\"mode\":\"%s\",\"ssid\":\"%s\",\"ip\":\"%s\"},"
+        "\"firmware\":{\"version\":\"%s\",\"built\":\"%s %s\",\"slot\":\"%s\",\"led\":%s},"
         "\"uptime_s\":%lu,\"free_heap\":%lu,\"min_free_heap\":%lu,\"largest_block\":%lu}",
         connected ? "true" : "false", desk_link_name(v.link), height,
         connected ? v.speed / 100.0 : 0.0, v.moving ? "true" : "false", target,
@@ -159,6 +170,8 @@ static esp_err_t status_handler(httpd_req_t *req)
         (long)v.stand_mm, (long)v.base_mm, v.base_source, v.chosen ? "true" : "false", v.addr,
         name, v.scanning ? "true" : "false", err,
         wifi_is_ap() ? "ap" : "sta", wifi_ssid(), wifi_ip(),
+        app->version, app->date, app->time, running ? running->label : "?",
+        LED_JSON,
         (unsigned long)(esp_timer_get_time() / 1000000), (unsigned long)esp_get_free_heap_size(),
         (unsigned long)esp_get_minimum_free_heap_size(),
         (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
@@ -317,7 +330,7 @@ esp_err_t web_start(void)
      * connection when full (decision 0007). */
     cfg.max_open_sockets = CONFIG_DESK_HTTP_CLIENTS;
     cfg.lru_purge_enable = true;
-    cfg.max_uri_handlers = 10;
+    cfg.max_uri_handlers = 11;
     cfg.stack_size = 6144;  /* cJSON + snprintf of /status */
     httpd_handle_t srv = NULL;
     const esp_err_t err = httpd_start(&srv, &cfg);
@@ -334,6 +347,9 @@ esp_err_t web_start(void)
         {.uri = "/presets", .method = HTTP_POST, .handler = presets_handler},
         {.uri = "/calibrate", .method = HTTP_POST, .handler = calibrate_handler},
         {.uri = "/desk", .method = HTTP_POST, .handler = desk_handler},
+#if CONFIG_DESK_OTA
+        {.uri = "/update", .method = HTTP_POST, .handler = ota_update_handler},
+#endif
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
         httpd_register_uri_handler(srv, &routes[i]);
