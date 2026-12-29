@@ -1,7 +1,7 @@
 # 0019: Desk page gzipped into the firmware, Stop beats an earlier Go
 
 - **Status:** accepted, running on the test board. Moves from the page work
-  from an iPhone; Stop on the real desk not yet reported.
+  on a real desk; Stop in the middle of a move there is not yet recorded.
 - **Date:** 2026-12-30
 
 ## Context

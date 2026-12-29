@@ -144,7 +144,9 @@ Presets combine: `just desk-build matter oled`.
    starts again towards the newest target (about 1 s in all). Recorded on the
    test desk, 2026-12-30: when the target changed mid-move, the desk stopped by
    itself, ignored every target after that, and the move ended as `no_notify`.
-   A start right after a stop waits for the same rest.
+   A start right after a stop waits for the same rest. Verified on the test
+   desk the same day: sent to 120 cm, changed to 75.3 cm while rising at 89 cm,
+   it stopped, started down about 1.3 s later and reached the target.
 
 ## Web API
 

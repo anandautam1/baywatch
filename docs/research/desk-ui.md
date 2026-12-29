@@ -2,8 +2,8 @@
 
 - **Date:** 2026-12-29
 - **Tested on:** Chrome and WebKit (Safari's engine) on a Mac, with a
-  **simulated** desk, and served by the ESP32 (looking only). Not on a phone,
-  and no move on a real desk.
+  **simulated** desk; served by the ESP32 to an iPhone and a Mac, where Sit,
+  Stand, `+` and a new target in mid-move worked on a real desk.
 - **Outcome:** built into the firmware, {doc}`../decisions/0019-desk-page-gzipped-numbered-commands`
 
 ## Question
@@ -141,7 +141,7 @@ Two more suites, 2026-12-30:
 ## Still to check
 - The one-screen version on a real phone (the first version ran on an iPhone
   and moved the desk, 2026-12-30), and any Android phone
-- Holding `+` and `−` on the real desk
+- Stop in the middle of a move on the real desk, and a hold on `−`
 - A real desk: speed, how far it coasts after Stop, small steps. The desk hub
   counts a target as reached within 5 mm, so steps are 1 cm.
 - Heap while two phones are polling during a move
