@@ -70,6 +70,8 @@ All in `apps/desk/main/Kconfig.projbuild` (menu **Baywatch Desk**):
 | `DESK_MATTER` | n | n | y | Matter over Wi-Fi |
 | `DESK_MATTER_CM_AS_LUX` | | | n | Extra Light Sensor endpoint with cm as fake lux |
 | `DESK_BOOT_RESET` | y | y | y | Hold BOOT for a factory reset |
+| `DESK_OTA` | y | y | y | Updates over Wi-Fi (`POST /update`, needs a password) |
+| `DESK_LED` | n | n | n | Heartbeat LED, preset `led` |
 
 Presets combine: `just desk-build matter oled`.
 
@@ -304,6 +306,57 @@ features.
   unchanged.
 - CI builds it in a separate job (`desk-matter`) that is **not** part of
   CI OK: the image is close to what a hosted runner has free.
+
+## Updates over Wi-Fi
+
+`CONFIG_DESK_OTA` (on in every preset). Set a password of 8+ characters in
+`sdkconfig.local` (`CONFIG_DESK_OTA_PASSWORD`, git-ignored), flash once by
+USB, then update from the laptop:
+
+```bash
+just desk-ota baywatch-desk.local matter led   # same presets as desk-build
+```
+
+It builds, then sends `build-*/baywatch-desk.bin` as
+`POST /update` (`application/octet-stream`, password in the
+`X-OTA-Password` header, read from a temporary file in the build directory,
+never on the command line). If macOS Local Network privacy blocks the
+terminal, it retries from a Docker container.
+
+- The image streams in 4 KB chunks into the app slot that is **not**
+  running; `esp_ota_end` checks it (header, chip, SHA-256) before the boot
+  slot is switched. A cut-off upload or bad image leaves the old firmware
+  running.
+- **Rollback**: the bootloader (`BOOTLOADER_APP_ROLLBACK_ENABLE`) boots the
+  new image once. It confirms itself once Wi-Fi has been up for 5 s; if
+  that does not happen within 90 s it marks itself invalid and the board
+  goes back to the previous firmware.
+- **Desk safety**: the desk is stopped first; an update is refused while it
+  is moving (409), and `desk_move_mm` refuses moves while an upload runs
+  (the web server is busy with it, so the page's STOP could not get
+  through). Matter StopMotion still works.
+- Wrong or missing password: 401 after a 1 s delay. No password set: 403.
+- `/status` → `firmware`: version, build time, running slot (`ota_0` /
+  `ota_1`), LED on or off.
+
+Both builds share one partition table, so an update can switch between
+lite and Matter. Rollback needs the bootloader built with it, so boards
+flashed before this change need one USB flash.
+
+**Verified 2026-12-29** on the test board: USB flash of `matter` (slot
+`ota_0`), then `just desk-ota baywatch-desk.local matter led` from the
+laptop: 1.5 MB uploaded straight from the terminal, rebooted into `ota_1`
+with the LED on, still there after the 90 s rollback window (confirmed),
+free heap 38,004 B, lowest 22,848 B during the update. Wrong password: 401,
+firmware unchanged. Not tried yet: a cut-off upload and a forced rollback.
+
+### Heartbeat LED
+
+Preset `led` (`CONFIG_DESK_LED`): blinks once per `DESK_LED_PERIOD_MS`
+(1000 ms) on every pin in `DESK_LED_GPIOS`. The owner's M5Cam LED pin is not
+pinned down (decision 0012), so the preset blinks all its free pins (2, 4,
+12, 13, 14, 16, 32, 33). Whether the LED is visibly blinking was not seen
+yet.
 
 ## Resources (lite preset)
 

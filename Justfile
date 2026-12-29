@@ -13,6 +13,7 @@
 #   just desk-build-matter               # Matter over Wi-Fi (esp-matter image)
 #   just desk-flash /dev/cu.usbserial-XXXX [presets...]
 #   just desk-monitor /dev/cu.usbserial-XXXX [presets...]
+#   just desk-ota baywatch-desk.local [presets...]   # update over Wi-Fi
 #
 # Docker Desktop on macOS cannot pass USB devices into containers, so flashing
 # and the monitor run on the host. Wi-Fi credentials go in sdkconfig.local
@@ -126,6 +127,35 @@ desk-build *presets:
     docker run --rm -i $docker_opts -v "{{project_dir}}:/project" -w /project/apps/desk -u $(id -u):$(id -g) \
       -e HOME="/project/apps/desk/$dir/.home" "$image" \
       idf.py -C /project/apps/desk -B "/project/apps/desk/$dir" -D SDKCONFIG="/project/apps/desk/$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra build
+
+# Build, then update the desk hub over Wi-Fi (no USB). Same presets as
+# desk-build: just desk-ota baywatch-desk.local matter led
+desk-ota host *presets:
+    #!/usr/bin/env sh
+    set -eu
+    just desk-build {{presets}}
+    cd "{{project_dir}}/apps/desk"
+    dir="build"; for p in {{presets}}; do dir="$dir-$p"; done
+    pw=""
+    for f in sdkconfig.local ../../sdkconfig.local; do
+      [ -f "$f" ] && pw=$(sed -n 's/^CONFIG_DESK_OTA_PASSWORD="\(.*\)"/\1/p' "$f") && [ -n "$pw" ] && break
+    done
+    [ -n "$pw" ] || { echo "set CONFIG_DESK_OTA_PASSWORD in sdkconfig.local"; exit 1; }
+    ip=$(python3 -c 'import socket,sys; print(socket.gethostbyname(sys.argv[1]))' "{{host}}")
+    # password in a header file in the git-ignored build dir, not on the command line
+    hdr="$dir/.ota-header"; umask 077; printf 'X-OTA-Password: %s\n' "$pw" > "$hdr"
+    trap 'rm -f "$hdr"' EXIT
+    echo "uploading $dir/baywatch-desk.bin to {{host}} ($ip)..."
+    send() { curl -sS --fail-with-body -m 300 -H "@$1" -H "Content-Type: application/octet-stream" \
+                  --data-binary "@$2" "http://$ip/update"; }
+    if ! send "$hdr" "$dir/baywatch-desk.bin"; then
+      # macOS Local Network privacy can block the terminal: try from Docker
+      echo; echo "direct upload failed; retrying from a Docker container"
+      docker run --rm -v "$PWD/$dir:/b:ro" curlimages/curl:latest -sS --fail-with-body -m 300 \
+        -H @/b/.ota-header -H "Content-Type: application/octet-stream" \
+        --data-binary @/b/baywatch-desk.bin "http://$ip/update"
+    fi
+    echo; echo "rebooting; check http://{{host}}/status (firmware.slot) in ~20 s"
 
 # Build the Matter variant (needs the ~7 GB esp-matter image)
 desk-build-matter: (desk-build "matter")

@@ -1,6 +1,6 @@
-set(srcs "app_main.c" "desk_ble.c" "settings.c" "wifi.c" "web.c" "display.c" "button.c")
+set(srcs "app_main.c" "desk_ble.c" "settings.c" "wifi.c" "web.c" "display.c" "button.c" "ota.c" "led.c")
 set(reqs linak bt nvs_flash esp_wifi esp_netif esp_event esp_http_server esp_timer json
-         esp_lcd esp_driver_i2c esp_driver_gpio mdns)
+         esp_lcd esp_driver_i2c esp_driver_gpio mdns app_update esp_app_format)
 # Matter: requirements are resolved before Kconfig values exist, so the
 # variant comes from the project (-D DESK_MATTER=1, see ../CMakeLists.txt).
 if(DEFINED ENV{BAYWATCH_DESK_MATTER})
