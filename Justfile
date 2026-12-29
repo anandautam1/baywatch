@@ -111,15 +111,29 @@ desk-build *presets:
     # Matter owns Wi-Fi: hand it the same credentials as its default station
     # config, in a git-ignored file in the build directory
     case "$defaults" in *sdkconfig.matter*)
-      mkdir -p "$dir"; : > "$dir/wifi.matter.conf"
+      mkdir -p "$dir"; : > "$dir/wifi.matter.new"
       for f in sdkconfig.local ../../sdkconfig.local; do
         [ -f "$f" ] || continue
         sed -nE -e 's/^CONFIG_(BAYWATCH|DESK)_STA_SSID=/CONFIG_DEFAULT_WIFI_SSID=/p' \
-               -e 's/^CONFIG_(BAYWATCH|DESK)_STA_PASSWORD=/CONFIG_DEFAULT_WIFI_PASSWORD=/p' "$f" >> "$dir/wifi.matter.conf"
+               -e 's/^CONFIG_(BAYWATCH|DESK)_STA_PASSWORD=/CONFIG_DEFAULT_WIFI_PASSWORD=/p' "$f" >> "$dir/wifi.matter.new"
         break
       done
+      # only replace it when it changed, so it does not look newer every time
+      if cmp -s "$dir/wifi.matter.new" "$dir/wifi.matter.conf"; then rm "$dir/wifi.matter.new";
+      else mv "$dir/wifi.matter.new" "$dir/wifi.matter.conf"; fi
       defaults="$defaults;$dir/wifi.matter.conf" ;;
     esac
+    # ESP-IDF keeps values from an existing sdkconfig: start it again when a
+    # defaults or preset file changed, so the change is not silently ignored
+    if [ -f "$dir/sdkconfig" ]; then
+      old_ifs=$IFS; IFS=';'
+      for f in $defaults; do
+        if [ -f "$f" ] && [ "$f" -nt "$dir/sdkconfig" ]; then
+          echo "$f changed: regenerating $dir/sdkconfig"; rm -f "$dir/sdkconfig"; break
+        fi
+      done
+      IFS=$old_ifs
+    fi
     echo "desk build: $dir ($defaults)"
     # HOME (component and pip caches) in the build directory on the host,
     # not in the Docker VM's disk
