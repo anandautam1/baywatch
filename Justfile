@@ -14,6 +14,7 @@
 #   just desk-flash /dev/cu.usbserial-XXXX [presets...]
 #   just desk-monitor /dev/cu.usbserial-XXXX [presets...]
 #   just desk-ota baywatch-desk.local [presets...]   # update over Wi-Fi
+#   DESK_PROFILE=1 just desk-ota ...   # also time every step (Perfetto trace)
 #
 # Docker Desktop on macOS cannot pass USB devices into containers, so flashing
 # and the monitor run on the host. Wi-Fi credentials go in sdkconfig.local
@@ -141,11 +142,25 @@ desk-build *presets:
     # ccache (tools/ccache, cache in apps/desk/.ccache on the host): a changed
     # setting rewrites sdkconfig.h and touches nearly every file; ccache
     # recompiles only what really changed, Matter SDK included
+    # DESK_PROFILE=1: CMake profiler on the configure step, always
+    # reconfigure, and a Perfetto trace + summary at the end
+    # (tools/build-trace.py -> $dir/build-trace.json)
+    toolpath=/project/apps/desk/tools/ccache; actions=build; trace=""
+    if [ "${DESK_PROFILE:-}" = 1 ]; then
+      toolpath="/project/apps/desk/tools/profile:$toolpath"; actions="reconfigure build"
+      trace="/project/apps/desk/$dir/cmake-trace.json"; : > "$dir/phases.txt"
+    fi
+    now() { python3 -c 'import time; print(time.time())'; }
+    t_start=$(now)
     docker run --rm -i $docker_opts -v "{{project_dir}}:/project" -w /project/apps/desk -u $(id -u):$(id -g) \
-      -e HOME="/project/apps/desk/$dir/.home" \
+      -e HOME="/project/apps/desk/$dir/.home" -e DESK_CMAKE_TRACE="$trace" \
       -e CCACHE_DIR=/project/apps/desk/.ccache -e CCACHE_BASEDIR=/project -e CCACHE_MAXSIZE=6G \
-      "$image" sh -c 'PATH=/project/apps/desk/tools/ccache:$PATH exec idf.py "$@"' idf.py \
-      -C /project/apps/desk -B "/project/apps/desk/$dir" -D SDKCONFIG="/project/apps/desk/$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra build
+      "$image" sh -c 'PATH='"$toolpath"':$PATH exec idf.py "$@"' idf.py \
+      -C /project/apps/desk -B "/project/apps/desk/$dir" -D SDKCONFIG="/project/apps/desk/$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra $actions
+    if [ "${DESK_PROFILE:-}" = 1 ]; then
+      echo "build $t_start $(now)" >> "$dir/phases.txt"
+      python3 tools/build-trace.py "$dir" "$dir/phases.txt"
+    fi
 
 # Build, then update the desk hub over Wi-Fi (no USB). Same presets as
 # desk-build: just desk-ota baywatch-desk.local matter led
@@ -165,6 +180,7 @@ desk-ota host *presets:
     hdr="$dir/.ota-header"; umask 077; printf 'X-OTA-Password: %s\n' "$pw" > "$hdr"
     trap 'rm -f "$hdr"' EXIT
     echo "uploading $dir/baywatch-desk.bin to {{host}} ($ip)..."
+    t_up=$(python3 -c 'import time; print(time.time())')
     send() { curl -sS --fail-with-body -m 300 -H "@$1" -H "Content-Type: application/octet-stream" \
                   --data-binary "@$2" "http://$ip/update"; }
     if ! send "$hdr" "$dir/baywatch-desk.bin"; then
@@ -173,6 +189,10 @@ desk-ota host *presets:
       docker run --rm -v "$PWD/$dir:/b:ro" curlimages/curl:latest -sS --fail-with-body -m 300 \
         -H @/b/.ota-header -H "Content-Type: application/octet-stream" \
         --data-binary @/b/baywatch-desk.bin "http://$ip/update"
+    fi
+    if [ "${DESK_PROFILE:-}" = 1 ]; then
+      echo "upload $t_up $(python3 -c 'import time; print(time.time())')" >> "$dir/phases.txt"
+      echo; python3 tools/build-trace.py "$dir" "$dir/phases.txt" | sed -n '/Outer phases/,/^$/p'
     fi
     echo; echo "rebooting; check http://{{host}}/status (firmware.slot) in ~20 s"
 

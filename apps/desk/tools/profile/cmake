@@ -1,0 +1,13 @@
+#!/bin/sh
+# Only with DESK_PROFILE=1 (just desk-build / desk-ota): idf.py runs `cmake`
+# from PATH; add CMake's own profiler to the configure call (the one with
+# -G) and pass everything else (cmake -E, --build, ...) straight through.
+here=$(cd "$(dirname "$0")" && pwd)
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$here" | paste -sd: -)
+export PATH
+for a in "$@"; do
+    if [ "$a" = "-G" ] && [ -n "${DESK_CMAKE_TRACE:-}" ]; then
+        exec cmake --profiling-format=google-trace --profiling-output="$DESK_CMAKE_TRACE" "$@"
+    fi
+done
+exec cmake "$@"
