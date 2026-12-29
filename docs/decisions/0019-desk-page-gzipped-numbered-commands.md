@@ -16,8 +16,9 @@ with it:
 
 ## Decision
 1. **One HTML file, trimmed and gzipped at build time**
-   (`apps/desk/tools/pack_page.py`), sent as is from flash. Limit 10 KB (9 KB until
-   the one-screen layout and loading buttons, 2026-12-30), checked
+   (`apps/desk/tools/pack_page.py`), sent as is from flash. Limit 11 KB (raised
+   from 9 KB on 2026-12-30 for the one-screen layout, loading shapes and dials;
+   0.6 % of a 1,920 KB app slot, and no extra RAM), checked
    by the build. An `ETag` made from the firmware's hash makes a reload cost
    no body (304).
 2. **Numbered commands.** Each page sends a random id `c` and a counter `n`

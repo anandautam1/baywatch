@@ -174,8 +174,10 @@ Everything that moves or changes the desk is **POST with
 
 `height_mm` is `null` whenever the desk is not connected: the page shows
 **desk disconnected**, never a stale height. `state` is one of `no_desk`,
-`disconnected`, `connecting`, `pairing`, `setup`, `connected`. `speed` is in
-mm/s (negative = down). `last_stop` is one of `none`, `reached`,
+`disconnected`, `connecting`, `pairing`, `setup`, `connected`. `speed` is the
+desk's own number / 100 (negative = down). That is mm/s on some desks; the test
+desk says 62 while its height changes by 37.7 mm/s (28 readings, down,
+2026-12-30). Do not plan with it: the page learns the factor from the heights. `last_stop` is one of `none`, `reached`,
 `stalled`, `wrong_way`, `no_notify`, `timeout`, `user`, `disconnected`,
 `already_there`, `no_height`. `base_source` is `desk`, `nvs` (calibrated),
 `kconfig` or `fallback`.
@@ -449,7 +451,7 @@ connected (76.5 cm, not moved), from a Mac on the same Wi-Fi:
 
 | | |
 |---|---|
-| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body. One-screen version: 10,038 B, 188 ms |
+| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body. One-screen version: 10,038 B, 188 ms. With dials and loading shapes: 11,179 B |
 | App image | 1,536,624 B, 22 % of the slot free |
 | Load: 5 clients for 25 s | 349 of 349 requests answered, median 111 ms, 95 % under 314 ms; one-screen version 372 of 372, 105 ms, 294 ms |
 | Others wait behind a silent client | 5.7 s (14.9 s before the fix) |

@@ -12,10 +12,10 @@ import traceback
 
 from playwright.sync_api import sync_playwright
 
-RECORD = """() => { const $ = i => document.getElementById(i), z = e => -parseFloat(e.getAttribute('transform').split(' ')[1]) * 10;
-  window.rec = []; (function f() { const g = $('ghost'), vis = g.style.display !== 'none';
-    rec.push({ mm: z($('desk')), real: sim.d.h, person: +($('fig').style.opacity || 1), pose: $('chair').getAttribute('transform'),
-      outline: vis ? z(g) : null, dim: +(g.style.opacity || 1), note: $('note').textContent, go: $('go').textContent, load: document.querySelector('.load')?.id, fill: +($('fill').style.transform.match(/-?[\\d.]+/) || [-94])[0], target: sim.d.target });
+RECORD = """() => { const $ = i => document.getElementById(i), z = e => -parseFloat(e.style.transform.split(',')[1]) * 10 / Math.min($('hl').clientWidth / 330, $('hl').clientHeight / 370);
+  window.rec = []; (function f() { const g = $('gl'), vis = g.style.display !== 'none';
+    rec.push({ mm: z($('desk')), real: sim.d.h, person: +($('man').style.opacity || 1), pose: $('chair').getAttribute('transform'),
+      outline: vis ? z(g) : null, dim: +(g.style.opacity || 1), note: $('note').textContent, go: $('go').textContent, load: document.querySelector('.load')?.id, shape: $('ind').firstChild.getAttribute('d'), target: sim.d.target });
     requestAnimationFrame(f) })() }"""
 
 
@@ -113,7 +113,6 @@ def step_then_stop(d):
     for _ in range(5):
         d.tap("up", "up", "up", "go"); d.wait(0.6); d.tap("stop"); d.wait(1.5)
         at = d.mm(); d.wait(2); near(d.mm(), at, 0.01)
-        assert d.text("note") == "Stopped", d.text("note")
 
 
 def step_while_moving_counts_from_target(d):
@@ -126,7 +125,6 @@ def step_while_moving_counts_from_target(d):
 
 def stop_halfway(d):
     d.tap("bstand"); d.wait(4); at = d.mm(); d.tap("stop"); d.wait(0.05)
-    assert d.text("note") == "Stopping…", d.text("note")
     d.wait(2)
     near(d.mm(), at, 15); near(d.rec()[-1]["mm"], d.mm(), 1)
     assert d.rec()[-1]["person"] == 1 and d.rec()[-1]["outline"] is None
@@ -219,7 +217,8 @@ def offline_and_back(d):
 
 def blocked(d):
     d.tap("bstand"); d.wait(3); d.set("d.block = 1"); d.wait(3)
-    assert "stopped early" in d.text("note"), d.text("note")
+    assert "stopped early" in d.text("err"), d.text("err")
+    d.tap("bstand"); d.wait(0.1); assert d.text("err") == ""
 
 
 def desk_gone(d):
@@ -229,23 +228,30 @@ def desk_gone(d):
     assert not d.page.evaluate("document.getElementById('stop').disabled"), "Stop must always work"
 
 
-def pressed_button_is_the_progress(d):
+def pressed_button_shows_the_loading_shape(d):
     d.tap("bstand"); d.wait(0.05); assert d.rec()[-1]["load"] == "bstand", "no feedback on the press"
     d.wait(14); r = [f for f in d.rec() if f["load"]]
     assert {f["load"] for f in r} == {"bstand"}
-    assert all(b["fill"] >= a["fill"] - 0.2 for a, b in zip(r, r[1:])), "progress went backwards"
-    half = min(r, key=lambda f: abs(f["mm"] - 910)); near(half["fill"], -47, 3); assert r[-1]["fill"] > -2, r[-1]
-    assert d.rec()[-1]["load"] is None
-    assert not any("left" in f["note"] or "Going" in f["note"] for f in d.rec())
+    assert len({f["shape"] for f in r}) > 100, "the shape does not morph"
+    assert d.rec()[-1]["load"] is None and d.page.get_attribute("#bstand", "aria-pressed") == "true"
+    assert not any(f["note"] for f in d.rec()), "text under the height"
     d.tap("dn", "dn", "dn", "go"); d.wait(0.2); assert d.rec()[-1]["load"] == "go"; assert d.text("go") == "107.0 cm", d.text("go")
     d.wait(1); at = len(d.rec()); d.tap("bsit"); d.wait(1)
     assert {f["load"] for f in d.rec()[at + 1:]} == {"bsit"}, "the old move's button lit up again"
     d.tap("stop"); d.wait(0.1); assert d.rec()[-1]["load"] is None, "still loading after Stop"
 
 
-def time_at_height_returns_after_a_message(d):
-    d.tap("bstand"); d.wait(3); d.tap("stop"); d.wait(2); assert d.text("note") == "Stopped"
-    d.wait(8); assert d.text("note").startswith("Sitting"), d.text("note")
+def uneven_replies_do_not_shake_the_desk(d):
+    d.set("d.jitter = 1; d.over = 1.64")  # both as measured on the real desk
+    d.tap("bstand"); d.wait(6)
+    r = [f["mm"] for f in d.rec()][-180:]; v = [(b - a) * 60 for a, b in zip(r, r[1:])]
+    assert max(v) - min(v) < 12, f"speed on screen varies {min(v):.0f} to {max(v):.0f} mm/s"
+
+
+def dials(d):
+    assert d.page.get_attribute("#now", "aria-label") == "Sitting for 52 min. Time to stand"
+    assert d.text("day").startswith("2h 40"), d.text("day")
+    d.tap("bstand"); d.wait(15); assert "Standing for 0 min" == d.page.get_attribute("#now", "aria-label")
 
 
 def settings_do_not_move_the_page(d):

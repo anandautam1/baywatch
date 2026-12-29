@@ -28,14 +28,15 @@ window.fetch=async(p,o={})=>{
  await new Promise(r=>setTimeout(r,30+Math.random()*60+(p==='/move'?d.slow:0)));
  if(d.lose&&p==='/status'){d.lose--;throw new TypeError('lost')}
  if(d.down)throw new TypeError('offline');
- const js=(x,s=200)=>new Response(JSON.stringify(x),{status:s});
+ // jitter: replies take 40-250 ms, as measured on the board
+ const js=async(x,s=200)=>{const r=new Response(JSON.stringify(x),{status:s});if(d.jitter&&p==='/status')await new Promise(k=>setTimeout(k,40+210*Math.random()**2));return r};
  if(o.method==='POST'){const e=post[p](JSON.parse(o.body));return e?js({ok:false,error:e[1]},e[0]):js({ok:true})}
  if(p==='/log'){const l=d.h<(d.sit+d.stand)/2;if(l!==low){low=l;since=Date.now()}
   return js({low,since_s:Math.round((Date.now()-since)/1000),slots:day.slice(0,143)+(low?'s':'t')})}
  const scanning=d.scan>Date.now();
  if(p==='/scan')return js({scanning,desks:d.scan&&!scanning?[{addr:'aa:bb:cc:dd:ee:ff',name:d.name,rssi:-58,found_by:'name'}]:[]});
  const on=d.state==='connected';
- return js({connected:on,state:d.state,height_mm:on?Math.round(d.h):null,speed:on?d.v:0,moving:d.target!==null,target_mm:d.target,last_stop:d.last,limits:{min_mm:680,max_mm:1200},presets:{sit_mm:d.sit,stand_mm:d.stand},desk:{chosen:d.state!=='no_desk',name:d.name,addr:'aa:bb:cc:dd:ee:ff'},scanning,error:'',wifi:{ssid:'example',ip:'192.0.2.10'},free_heap:45048,min_free_heap:33660})};
+ return js({connected:on,state:d.state,height_mm:on?Math.round(d.h):null,speed:on?d.v*(d.over||1):0,moving:d.target!==null,target_mm:d.target,last_stop:d.last,limits:{min_mm:680,max_mm:1200},presets:{sit_mm:d.sit,stand_mm:d.stand},desk:{chosen:d.state!=='no_desk',name:d.name,addr:'aa:bb:cc:dd:ee:ff'},scanning,error:'',wifi:{ssid:'example',ip:'192.0.2.10'},free_heap:45048,min_free_heap:33660})};
 const go=s=>()=>{d.down=0;end('disconnected');d.state=s};
 [['Connected',go('connected')],['Pairing',go('pairing')],['Disconnected',go('disconnected')],['No desk',go('no_desk')],['Hub offline',()=>{d.down=1}],
 ['Block mid-move',()=>{if(d.target!==null)d.block=1}],['Use desk buttons',()=>{if(d.state==='connected'){d.target=null;d.own=d.h>900?760:1050}}]]

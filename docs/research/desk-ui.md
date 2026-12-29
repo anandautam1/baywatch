@@ -23,7 +23,7 @@ replies; the browser does all the drawing.
 
 | Option | Verdict |
 |---|---|
-| **Plain HTML, CSS, SVG and JavaScript** | **Chosen.** 10 KB gzipped with the drawing, no build chain on the ESP32 side, works offline |
+| **Plain HTML, CSS, SVG and JavaScript** | **Chosen.** 11 KB gzipped with the drawing, no build chain on the ESP32 side, works offline |
 | Small framework (Preact, Alpine) | Adds a few KB and a toolchain. The hard parts here are motion and Stop, which a framework does not solve. |
 | React, Tailwind, web fonts, CDN files | Too large, or need internet |
 | HTML built in C for each request | Uses RAM and CPU on the ESP32 for every view, and cannot animate between readings |
@@ -40,26 +40,50 @@ replies; the browser does all the drawing.
 - When a move changes posture, the figure fades out, the desk moves alone,
   and the figure returns in the new pose as the desk arrives.
 - **Stop** is always on screen and always enabled.
-- **The pressed button is the progress bar.** It fills with the desk's real
-  progress, not a timer. There is no countdown text.
+- **No text under the height.** A short message appears only for a problem.
 - **One screen, no scrolling**, on phones upright and sideways, tablets and
-  desktops. The 24-hour log sits in the empty corners under the room, and the
-  settings open over the picture, never over the buttons.
+  desktops. Settings open over the picture, never over the buttons.
 
-### Motion and shape
-Follows Material 3 Expressive in plain CSS, no library:
+### Material 3 Expressive, in plain CSS and 40 lines of JavaScript
+Read on m3.material.io, 2026-12-30:
 
 | Guideline | Here |
 |---|---|
-| Fast spring for small parts, default spring for panels | `cubic-bezier(.42,1.67,.21,.9)` 350 ms on buttons, `cubic-bezier(.38,1.21,.22,1)` 500 ms on the settings panel |
-| Shape changes with state | Pressed: squarer. Moving: the active button and Stop become pills |
-| Button groups: the active one takes room from its neighbour | Sit and Stand, from 360 px wide |
-| Wavy progress | The moving edge of the fill |
-| Colour and opacity never bounce | Plain 150 ms fade |
+| Waits of 0.2-5 s: **loading indicator**, seven morphing shapes. Longer: progress indicator. Never turn one into the other. | The pressed button shows the morphing shape in place of its height. A move takes 5-10 s, but the picture and the height already show the exact progress. |
+| Loading indicators may sit inside the button that started the action, in the label's colour | Same |
+| Button group: the active button changes shape, width and colour | Sit and Stand; the one the desk is at stays dark |
+| Watches: round, edge-hugging shapes, big numerals, shape morph | Two dials in the empty corners of the room |
+| Wavy ring for a longer, expressive process | Left dial: this sit or stand against 45 minutes. A sit past 45 minutes gives the dial petals. |
+| Springs for movement, no bounce for colour and opacity | The published web curves: 350 ms and 500 ms, 150 ms for colour |
 
-The curves are the CSS values published by third-party ports of the
-guideline; the official pages were not checked. "Reduce motion" turns all of
-it off.
+The right dial is a 24-hour clock with midnight at the top, sitting and
+standing drawn where they happened. All round shapes come from one formula (a
+circle with *n* bumps), so they cost bytes, not image files. The shapes are
+look-alikes, not Google's outlines. "Reduce motion" turns the motion off.
+
+### Smooth on a real board
+The page was smooth in tests and jumpy on the real desk. Drawing was not the
+cause (60 frames a second in Chrome and WebKit). Two others were, found by
+recording `/status` while the desk moved:
+
+1. **The desk overstates its speed.** It reports 62 mm/s and moves 37.7 mm/s
+   (28 readings, going down). The page ran ahead and was pulled back at every
+   reading. It now learns the factor from the heights and remembers it, since
+   other Linak desks use another unit.
+2. **Replies take 37 to 250 ms** (60 requests, median 70), and the page
+   treated each reading as brand new. It now dates a reading halfway between
+   request and reply, which fits the recording to 1.4 mm.
+
+| On-screen speed, simulated 38 mm/s desk with both effects, 1440×900 | Chrome | WebKit |
+|---|---|---|
+| Before | 21 to 55 mm/s | 19 to 54 mm/s |
+| After, second move | 34 to 43 mm/s | 31 to 42 mm/s |
+
+Also:
+
+- The drawing keeps its own speed and is pulled softly towards the reading.
+- The desk is its own layer: the browser slides a finished picture and no
+  longer redraws the room.
 
 ## What was tried
 
@@ -75,11 +99,13 @@ it off.
 | CSS `filter` for shading | Dropped: about 18 ms of work per frame against 11 ms with flat colours (Chrome, processor slowed 4 times, average of 3 runs on a busy Mac) |
 | Reading the height every 500 ms | Now 300 ms while moving, with softer smoothing: largest speed change per 48 ms fell from 24 to 6 mm/s |
 | Big yellow arrow for the direction | Dropped: same yellow as the trousers and the screen, so it read as decoration. Text replaced it, then the text went too. |
-| `▲ Going up to 110.0 cm, 7 s left` | Dropped after the first real use on a phone: the person just pressed the button and knows. The button now shows progress; the outline and the scale show where. |
+| `▲ Going up to 110.0 cm, 7 s left` | Dropped after the first real use on a phone: the person just pressed the button and knows. The outline and the scale show where. |
+| Pressed button fills up like a progress bar | Dropped: looked like a copy of a download bar, and M3 has a loading indicator for this |
+| 24-hour strip and "Sitting 52 min" as text | Replaced by the two dials |
 | 24-hour log and settings below Stop | Moved: they needed scrolling, and Safari's bar covered them |
 
 ## Tests
-26 interaction tests run in both engines, on the trimmed page. They cover
+27 interaction tests run in both engines, on the trimmed page. They cover
 small steps up and down, crossing from sitting to standing in 2 cm steps,
 Stop at every stage, reversing mid-move, a slow hub, lost replies, a blocked
 desk and the desk's own buttons.

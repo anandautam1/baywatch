@@ -32,13 +32,14 @@ CHECK = """fits => {
   if (desk.bottom > scene.bottom || desk.right > scene.right + 1 || desk.left < scene.left - 1) bad.push('desk leaves the picture');
   if (man.height < (fits > 1 ? 60 : 40)) bad.push('figure only ' + Math.round(man.height) + ' px tall');
   if (man.top < num.bottom - 4 && man.left < num.right) bad.push('figure under the text by ' + Math.round(num.bottom - man.top));
-  const room = box($('room')), parts = [$('sat'), $('stood'), $('day')].map(box);
+  const room = box($('room')), parts = [$('now'), $('day')].map(box);
   if (scene.right - scene.left < W * .3) bad.push('picture is too narrow');
   if (parts[0].width) for (const a of parts) {
-    if (a.right > W || a.bottom > H && fits) bad.push('24-hour log leaves the screen');
-    if (a.left < man.right && man.left < a.right && a.top < man.bottom - 2) bad.push('24-hour log overlaps the figure') }
-  if (parts[0].width && parts[0].bottom > parts[1].top + 2 && parts[0].right > parts[1].left) bad.push('Sat and Stood overlap');
-  if (parts[0].width && num.bottom > parts[0].top) bad.push('height text overlaps the log');
+    if (a.right > W || a.bottom > H && fits) bad.push('a dial leaves the screen');
+    if (a.left < man.right && man.left < a.right && a.top < man.bottom - 2) bad.push('a dial overlaps the figure') }
+  if (parts[0].width && parts[0].right > parts[1].left + 1) bad.push('the dials overlap');
+  if (parts[0].width) for (const i of ['now', 'day']) { const r = document.createRange(); r.selectNodeContents($(i).querySelector('b')); if (r.getBoundingClientRect().width > box($(i)).width * .66) bad.push(i + ' text touches its ring') }
+  if (parts[0].width && num.bottom > parts[0].top) bad.push('height text overlaps a dial');
   const st = $('state').getBoundingClientRect(); if (st.right > room.left && st.left < room.right && st.bottom > room.top + 40) bad.push('status is on top of the room');
   if (scene.height > H + 1) bad.push('picture taller than the screen by ' + Math.round(scene.height - H));
   return bad }"""

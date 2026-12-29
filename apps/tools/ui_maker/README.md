@@ -53,6 +53,12 @@ The tests run the trimmed page, the same bytes the ESP32 would serve.
 - **Everything on one screen.** Test phones with Safari's bars showing, not
   only the full screen size, and sideways.
 - **Show progress on the thing that was pressed**, not in extra text.
+- **Test with uneven replies.** `sim.d.jitter = 1` delays them like the real
+  board. Even timing hid a visible shake.
+- **Do not trust the desk's speed.** `sim.d.over = 1.64` overstates it like the
+  real desk. The page learns the factor.
+- **Move layers, do not redraw.** The desk is its own SVG, moved with a CSS
+  transform.
 - **One colour, one meaning.** Blue is only "where the desk is going". Dark is
   "where it is". Do not use blue for decoration.
 - **Stop must win.** Commands are numbered, and the hub refuses a move sent

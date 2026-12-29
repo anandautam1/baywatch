@@ -10,7 +10,7 @@ import pathlib
 import re
 import sys
 
-LIMIT = 10 * 1024  # gzipped bytes; raise it on purpose, not by accident
+LIMIT = 11 * 1024  # gzipped bytes; raise it on purpose, not by accident
 
 
 def trim(page: str) -> str:
