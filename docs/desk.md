@@ -351,8 +351,21 @@ free heap 38,004 B, lowest 22,848 B during the update. Wrong password: 401,
 firmware unchanged. A second update (LED period 1 s → 0.5 s) went into
 `ota_0` and was still running 16 min later. `desk-build` now regenerates
 the build's `sdkconfig` when a defaults or preset file is newer (ESP-IDF
-otherwise keeps the old values). Not tried yet: a cut-off upload and a
-forced rollback.
+otherwise keeps the old values). On 2026-12-29 two more updates in a row
+(LED 500 → 400 → 500 ms), each built and sent with `just desk-ota`:
+`ota_1` then `ota_0`, new build time each time, both still running after
+the 90 s rollback window. Not tried yet: a cut-off upload and a forced
+rollback.
+
+**Build time.** A changed setting rewrites `sdkconfig.h`, which nearly
+every file includes, so a Matter build recompiled everything: about 12 min.
+`desk-build` now runs the compilers through ccache (`apps/desk/tools/ccache`,
+a wrapper named like the ESP32 compiler, so the Matter SDK's own gn build
+uses it too; cache in `apps/desk/.ccache`). Measured: a real setting change
+(LED period) rebuilt in 347 s with 99.7 % cache hits, and build + upload
+took 259-288 s. What is left is ccache preprocessing every file through
+Docker's file sharing. Settings meant to be tweaked often belong on the
+page instead.
 
 ### Heartbeat LED
 

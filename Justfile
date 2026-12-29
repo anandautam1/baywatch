@@ -138,9 +138,14 @@ desk-build *presets:
     # HOME (component and pip caches) in the build directory on the host,
     # not in the Docker VM's disk
     mkdir -p "$dir/.home"
+    # ccache (tools/ccache, cache in apps/desk/.ccache on the host): a changed
+    # setting rewrites sdkconfig.h and touches nearly every file; ccache
+    # recompiles only what really changed, Matter SDK included
     docker run --rm -i $docker_opts -v "{{project_dir}}:/project" -w /project/apps/desk -u $(id -u):$(id -g) \
-      -e HOME="/project/apps/desk/$dir/.home" "$image" \
-      idf.py -C /project/apps/desk -B "/project/apps/desk/$dir" -D SDKCONFIG="/project/apps/desk/$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra build
+      -e HOME="/project/apps/desk/$dir/.home" \
+      -e CCACHE_DIR=/project/apps/desk/.ccache -e CCACHE_BASEDIR=/project -e CCACHE_MAXSIZE=6G \
+      "$image" sh -c 'PATH=/project/apps/desk/tools/ccache:$PATH exec idf.py "$@"' idf.py \
+      -C /project/apps/desk -B "/project/apps/desk/$dir" -D SDKCONFIG="/project/apps/desk/$dir/sdkconfig" -D SDKCONFIG_DEFAULTS="$defaults" $extra build
 
 # Build, then update the desk hub over Wi-Fi (no USB). Same presets as
 # desk-build: just desk-ota baywatch-desk.local matter led
