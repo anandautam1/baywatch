@@ -426,12 +426,12 @@ TEST(LinakMove, UserStop)
     linak_move_init(&m);
     const linak_move_cfg_t c = Cfg();
     ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 5000, true, 3000, 0));
-    EXPECT_EQ(LINAK_ACT_STOP, linak_move_stop(&m));
+    EXPECT_EQ(LINAK_ACT_STOP, linak_move_stop(&m, 200));
     EXPECT_FALSE(m.running);
     EXPECT_EQ(LINAK_STOP_USER, m.last_stop);
     EXPECT_EQ(LINAK_ACT_NONE, linak_move_tick(&m, &c, 300));
     /* Stop on an idle desk still sends a stop (harmless). */
-    EXPECT_EQ(LINAK_ACT_STOP, linak_move_stop(&m));
+    EXPECT_EQ(LINAK_ACT_STOP, linak_move_stop(&m, 200));
 }
 
 TEST(LinakMove, DisconnectAbandonsAndNeverResumes)
@@ -449,28 +449,104 @@ TEST(LinakMove, DisconnectAbandonsAndNeverResumes)
     EXPECT_FALSE(m.running);
 }
 
-TEST(LinakMove, NewTargetSameWayKeepsMoving)
+/* A real desk stopped and ignored every target after its target changed in
+ * mid-move (recorded 2026-12-30): stop, rest, then start again. */
+TEST(LinakMove, NewTargetStopsRestsThenStarts)
 {
-    linak_move_t m;
-    linak_move_init(&m);
-    const linak_move_cfg_t c = Cfg();
-    ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 5000, true, 3000, 0));
-    EXPECT_EQ(LINAK_ACT_NONE, linak_move_on_height(&m, &c, 3400, 3800, 1200));
-    EXPECT_EQ(LINAK_ACT_SEND_TARGET, linak_move_start(&m, &c, 4500, true, 3400, 1300));
-    EXPECT_EQ(4500, m.target_raw);
-    EXPECT_TRUE(m.running);
+    for (const uint16_t next : {uint16_t{4500}, uint16_t{1000}}) {  /* same way, other way */
+        linak_move_t m;
+        linak_move_init(&m);
+        const linak_move_cfg_t c = Cfg();
+        ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 5000, true, 3000, 0));
+        EXPECT_EQ(LINAK_ACT_NONE, linak_move_on_height(&m, &c, 3400, 6210, 1200));
+        EXPECT_EQ(LINAK_ACT_STOP, linak_move_start(&m, &c, next, true, 3400, 1300));
+        EXPECT_TRUE(m.running);
+        EXPECT_EQ(next, m.target_raw);
+        /* slowing down: nothing is sent, and it is neither stalled nor the wrong way */
+        EXPECT_EQ(LINAK_ACT_NONE, linak_move_on_height(&m, &c, 3480, 4380, 1500));
+        EXPECT_EQ(LINAK_ACT_NONE, linak_move_on_height(&m, &c, 3500, 0, 1700));
+        EXPECT_EQ(LINAK_ACT_NONE, linak_move_tick(&m, &c, 2099));  /* 600 ms after the last motion */
+        EXPECT_EQ(LINAK_ACT_START, linak_move_tick(&m, &c, 2100));
+        EXPECT_EQ(next > 3500, m.up);
+        EXPECT_EQ(3500, m.start_raw);
+        EXPECT_EQ(LINAK_ACT_SEND_TARGET, linak_move_tick(&m, &c, 2400));
+    }
 }
 
-TEST(LinakMove, NewTargetOtherWayRestarts)
+TEST(LinakMove, NewestTargetWinsDuringTheRest)
+{
+    linak_move_t m;
+    linak_move_init(&m);
+    const linak_move_cfg_t c = Cfg();
+    ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 4000, true, 3000, 0));
+    EXPECT_EQ(LINAK_ACT_STOP, linak_move_start(&m, &c, 4500, true, 3000, 100));
+    EXPECT_EQ(LINAK_ACT_NONE, linak_move_start(&m, &c, 5000, true, 3000, 400));
+    EXPECT_EQ(LINAK_ACT_START, linak_move_tick(&m, &c, 700));
+    EXPECT_EQ(5000, m.target_raw);
+}
+
+TEST(LinakMove, SameTargetAgainChangesNothing)
 {
     linak_move_t m;
     linak_move_init(&m);
     const linak_move_cfg_t c = Cfg();
     ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 5000, true, 3000, 0));
-    EXPECT_EQ(LINAK_ACT_NONE, linak_move_on_height(&m, &c, 3400, 3800, 1200));
-    EXPECT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 1000, true, 3400, 1300));
-    EXPECT_FALSE(m.up);
-    EXPECT_EQ(1000, m.target_raw);
+    EXPECT_EQ(LINAK_ACT_NONE, linak_move_start(&m, &c, 5000, true, 3100, 200));
+    EXPECT_FALSE(m.waiting);
+    EXPECT_EQ(0u, m.start_ms);  /* pressing again does not extend any timeout */
+}
+
+TEST(LinakMove, StartRightAfterStopRestsFirst)
+{
+    linak_move_t m;
+    linak_move_init(&m);
+    const linak_move_cfg_t c = Cfg();
+    ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 5000, true, 3000, 0));
+    linak_move_stop(&m, 1000);
+    EXPECT_EQ(LINAK_ACT_NONE, linak_move_start(&m, &c, 4000, true, 3300, 1100));
+    EXPECT_TRUE(m.running);
+    EXPECT_EQ(LINAK_ACT_START, linak_move_tick(&m, &c, 1600));
+}
+
+TEST(LinakMove, StopDuringTheRestCancelsTheStart)
+{
+    linak_move_t m;
+    linak_move_init(&m);
+    const linak_move_cfg_t c = Cfg();
+    ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 5000, true, 3000, 0));
+    linak_move_start(&m, &c, 4000, true, 3300, 1000);
+    EXPECT_EQ(LINAK_ACT_STOP, linak_move_stop(&m, 1200));
+    for (uint32_t t = 1200; t < 6000; t += 50) {
+        EXPECT_EQ(LINAK_ACT_NONE, linak_move_tick(&m, &c, t));
+    }
+    EXPECT_FALSE(m.running);
+}
+
+TEST(LinakMove, GivesUpWhenTheDeskNeverRests)
+{
+    linak_move_t m;
+    linak_move_init(&m);
+    const linak_move_cfg_t c = Cfg();
+    linak_move_on_height(&m, &c, 3000, 3800, 0);  /* somebody holds the desk's own button */
+    EXPECT_EQ(LINAK_ACT_NONE, linak_move_start(&m, &c, 5000, true, 3000, 100));
+    uint32_t t = 200;
+    for (; t < 3100; t += 100) {
+        linak_move_on_height(&m, &c, 3000, 3800, t);
+        ASSERT_EQ(LINAK_ACT_NONE, linak_move_tick(&m, &c, t));
+    }
+    EXPECT_EQ(LINAK_ACT_STOP, linak_move_tick(&m, &c, t));
+    EXPECT_FALSE(m.running);
+}
+
+TEST(LinakMove, EarlyHeightDoesNotCutTheGracePeriod)
+{
+    linak_move_t m;
+    linak_move_init(&m);
+    const linak_move_cfg_t c = Cfg();
+    ASSERT_EQ(LINAK_ACT_START, linak_move_start(&m, &c, 5000, true, 3000, 0));
+    linak_move_on_height(&m, &c, 3000, 0, 100);
+    EXPECT_NE(LINAK_ACT_STOP, linak_move_tick(&m, &c, 1999));
+    EXPECT_EQ(LINAK_ACT_STOP, linak_move_tick(&m, &c, 2000));
 }
 
 TEST(LinakMove, NewTargetAlreadyThereStopsRunningMove)

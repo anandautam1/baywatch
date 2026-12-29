@@ -208,34 +208,43 @@ def tap_moves_the_desk_without_go(d):
 
 
 def hold_runs_through_the_tens(d):
-    finger(d, "up"); d.wait(0.3); assert d.calls("/move") == 0
-    d.wait(0.5); near(target(d), 800, 0); assert d.text("go") == "80.0 cm", d.text("go")
-    d.wait(0.6); near(target(d), 900, 0); d.wait(0.6); d.page.mouse.up(); d.wait(0.5)
-    near(target(d), 1000, 0); d.wait(3); near(target(d), 1000, 0)  # the release keeps the target
-    d.wait(10); near(d.mm(), 1000); assert d.text("go") == "Drag to aim", d.text("go")
-    finger(d, "dn"); d.wait(0.8); d.page.mouse.up(); d.wait(0.5); near(target(d), 900, 0)
+    finger(d, "up"); d.wait(0.5); assert d.text("go") == "Go to 80.0 cm", d.text("go")
+    d.wait(0.45); assert d.text("go") == "Go to 90.0 cm"; d.wait(0.45); assert d.text("go") == "Go to 100.0 cm"
+    assert d.calls("/move") == 0, "a hold must send one target, not a stream"
+    d.page.mouse.up(); d.wait(0.5); near(target(d), 1000, 0); assert d.calls("/move") == 1
+    assert d.text("go") == "100.0 cm", d.text("go")
+    d.wait(12); near(d.mm(), 1000); assert d.text("go") == "Drag to aim", d.text("go")
+    finger(d, "dn"); d.wait(0.6); d.page.mouse.up(); d.wait(0.5); near(target(d), 900, 0)
+
+
+def hold_during_a_move(d):  # the hub stops, rests and starts again: the page must stay calm
+    d.tap("bstand"); d.wait(3); finger(d, "dn"); d.wait(0.6); d.page.mouse.up(); d.wait(0.5)
+    near(target(d), 1000, 0); assert d.calls("/move") == 2; d.wait(14); near(d.mm(), 1000); assert d.text("err") == ""
 
 
 def hold_stops_at_the_limit(d):
-    finger(d, "up"); d.wait(8); near(target(d), 1200, 0); assert d.calls("/move") == 5, d.calls("/move")
-    d.page.mouse.up(); d.wait(10); near(d.mm(), 1200)
+    finger(d, "up"); d.wait(6); assert d.text("go") == "Go to 120.0 cm", d.text("go")
+    d.page.mouse.up(); d.wait(17); near(d.mm(), 1200); assert d.calls("/move") == 1
 
 
 def stop_ends_a_hold(d):
-    finger(d, "up"); d.wait(1.3); d.key("Escape"); d.wait(1); at = d.mm()
-    d.wait(4); assert target(d) is None; near(d.mm(), at, 0.01)  # the finger is still down
-    d.page.mouse.up(); d.wait(2); near(d.mm(), at, 0.01)
-    d.tap("up"); d.tap("stop"); d.wait(3); near(d.mm(), at, 0.01)  # a tap waiting to be sent dies too
+    finger(d, "up"); d.wait(1.3); d.key("Escape"); d.wait(2)
+    d.page.mouse.up(); d.wait(3); near(d.mm(), 720, 0.01); assert d.calls("/move") == 0
+    d.tap("up"); d.tap("stop"); d.wait(3); near(d.mm(), 720, 0.01)  # a tap waiting to be sent dies too
+
+
+def only_a_hold_sends_on_release(d):
+    d.tap("bstand"); d.wait(2); d.key("Escape"); d.wait(2); at = d.mm(); n = d.calls("/move")
+    d.key("t"); d.wait(3); assert d.text("go") == "Go to 110.0 cm"; near(d.mm(), at, 0.01); assert d.calls("/move") == n
 
 
 def hold_on_a_slow_network(d):
-    d.set("d.slow = 900"); finger(d, "up"); d.wait(2); d.page.mouse.up(); d.wait(4)
-    near(target(d) or d.mm(), 1000, 6); d.wait(12); near(d.mm(), 1000)
+    d.set("d.slow = 900"); finger(d, "up"); d.wait(1.4); d.page.mouse.up(); d.wait(15)
+    near(d.mm(), 1000); assert d.calls("/move") == 1
 
 
 def hold_arrow_key(d):
-    d.page.keyboard.down("ArrowUp"); d.wait(0.9); d.page.keyboard.up("ArrowUp"); d.wait(3)
-    near(target(d) or d.mm(), 800); d.wait(6); near(d.mm(), 800)
+    d.page.keyboard.down("ArrowUp"); d.wait(0.6); d.page.keyboard.up("ArrowUp"); d.wait(9); near(d.mm(), 800)
 
 
 # ---- aiming

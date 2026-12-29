@@ -37,9 +37,11 @@ replies; the browser does all the drawing.
 - **Blue is the new height, dark is the current one.** Before this the two
   shared a colour and were easy to mix up.
 - **`−` and `+` work like a car's cruise control.** A tap is 1 cm; quick taps
-  are sent together after 0.4 s. A hold runs through the tens (80, 90, 100)
-  every 0.6 s. The desk follows without **Go**, and letting go keeps the last
-  target. **Stop** ends a hold, and lifting the finger after it does nothing.
+  are sent together after 0.4 s. A hold runs the target through the tens (80,
+  90, 100) every 0.45 s, and letting go sends it, without **Go**. It is sent
+  once because this desk stops when its target changes mid-move
+  ({doc}`../desk`). **Stop** ends a hold, and lifting the finger after it does
+  nothing.
   Arrow keys do the same.
 - Dragging the desk only aims; **Go** sends it.
 - When a move changes posture, the figure fades out, the desk moves alone,
@@ -114,7 +116,7 @@ Also:
 | 24-hour log and settings below Stop | Moved: they needed scrolling, and Safari's bar covered them |
 
 ## Tests
-34 interaction tests run in both engines, on the trimmed page. They cover
+36 interaction tests run in both engines, on the trimmed page. They cover
 small steps up and down, crossing from sitting to standing in 2 cm steps,
 Stop at every stage, reversing mid-move, a slow hub, lost replies, a blocked
 desk and the desk's own buttons.

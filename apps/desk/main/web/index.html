@@ -232,8 +232,9 @@ function aimed(){
     h.setAttribute('aria-valuetext',cm(v)+' cm')}
 }
 function setAim(m){if(!on)return;aim=Math.min(s.limits.max_mm,Math.max(s.limits.min_mm,m));aimed()}
-// − and + work like a car's cruise control: a tap is 1 cm, a hold runs through the tens, and the desk follows.
-let cruise=false,ran=false,hold,soon,sending=false,more=false;
+// − and + work like a car's cruise control: a tap is 1 cm, a hold runs the target through the tens.
+// Sent once, when the finger lifts: every new target makes a moving desk stop and rest first.
+let cruise=false,ran=false,tens=false,hold,soon,sending=false,more=false;
 const base=()=>aim??goal()??s.height_mm; // while moving, count from the target
 async function follow(){ // one request at a time, so the newest target always arrives last
   clearTimeout(soon);
@@ -245,15 +246,15 @@ async function follow(){ // one request at a time, so the newest target always a
   sending=false;if(more)follow();
 }
 function nudge(n){if(!on)return;cruise=true;setAim(Math.round(base()/10)*10+n);clearTimeout(soon);soon=setTimeout(follow,400)}
-const release=()=>clearTimeout(hold);
+const release=()=>{clearTimeout(hold);tens=false},letGo=()=>{const send=tens;release();if(send)follow()};
 function press(d){
   clearTimeout(hold);ran=false;
   hold=setTimeout(function ten(){
     if(!on)return;
-    const c=base();ran=cruise=true;
+    const c=base();ran=tens=cruise=true;
     setAim((d>0?Math.floor((c+6)/100)+1:Math.ceil((c-6)/100)-1)*100);
-    if(Math.abs(aim-c)<6){aim=null;aimed()}else follow(); // at the end of the range
-    hold=setTimeout(ten,600);
+    clearTimeout(soon);
+    hold=setTimeout(ten,450);
   },450);
 }
 // The hub's readings arrive late and unevenly. The drawing keeps its own speed and
@@ -315,9 +316,9 @@ $('stop').onclick=stop;$('go').onclick=go;
 for(const [i,d] of [['up',1],['dn',-1]]){
   const b=$(i);b.onclick=e=>{if(!ran||!e.detail)nudge(10*d)}; // lifting the finger after a hold or a Stop is not a tap
   b.onpointerdown=e=>{if(on&&!e.button){b.setPointerCapture(e.pointerId);press(d)}};
-  b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;b.oncontextmenu=()=>false;
+  b.onpointerup=letGo;b.onpointercancel=release;b.oncontextmenu=()=>false;
 }
-addEventListener('blur',release);addEventListener('keyup',release);
+addEventListener('blur',release);addEventListener('keyup',letGo);
 for(const p of ['sit','stand']){
   $('b'+p).onclick=()=>{cruise=false;move({preset:p})};
   $('s'+p).onclick=()=>post('/presets',{save:p});

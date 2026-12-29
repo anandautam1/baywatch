@@ -46,7 +46,7 @@ def play(d, seed):
             at = d.mm(); d.wait(1.2); assert d.mm() == at, "moved again after Stop"
         assert 680 - 1 <= d.mm() <= 1200 + 1, f"outside the limits: {d.mm()}"
         d.wait(r.uniform(0, 0.3))
-    d.set("d.slow = 0; d.lag = 120; d.lose = 0"); d.tap("stop"); d.wait(4)
+    d.set("d.slow = 0; d.lag = 120; d.lose = 0; d.block = 0"); d.wait(1); d.tap("stop"); d.wait(4)
     d.smooth()
     end = d.rec()[-1]
     assert abs(end["mm"] - d.mm()) < 1.5 and end["person"] == 1 and end["outline"] is None, f"picture is wrong at rest: {end}"

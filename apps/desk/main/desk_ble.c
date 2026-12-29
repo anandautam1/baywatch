@@ -464,14 +464,15 @@ static void do_action(linak_action_t a)
         break;
     case LINAK_ACT_STOP:
         send_stop();
-        ESP_LOGI(TAG, "move ended: %s at %d mm", linak_stop_reason_name(s_move.last_stop),
+        ESP_LOGI(TAG, "%s: %s at %d mm", s_move.running ? "stop before the new target" : "move ended",
+                 linak_stop_reason_name(s_move.last_stop),
                  (int)linak_raw_to_mm(s_move.last_raw, s_base_01mm));
         break;
     }
     if (rc) {
         /* A failed write while moving: stop rather than guess. */
         ESP_LOGE(TAG, "desk write failed (%d): stopping", rc);
-        linak_move_stop(&s_move);
+        linak_move_stop(&s_move, now_ms());
         send_stop();
     }
     publish_move();
@@ -493,13 +494,13 @@ static void handle_mailbox(void)
             continue;  /* nothing ever waits for a connection */
         }
         if (k == LINAK_MB_STOP) {
-            do_action(linak_move_stop(&s_move));
+            do_action(linak_move_stop(&s_move, now_ms()));
             continue;
         }
         const int32_t mm = linak_clamp_mm(target_mm, CONFIG_DESK_MIN_MM, CONFIG_DESK_MAX_MM);
         const linak_action_t a = linak_move_start(&s_move, &s_cfg, linak_mm_to_raw(mm, s_base_01mm),
                                                   have, s_move.last_raw, now_ms());
-        if (a == LINAK_ACT_START || a == LINAK_ACT_SEND_TARGET) {
+        if (s_move.running) {
             ESP_LOGI(TAG, "moving to %d mm (from %d mm)", (int)mm,
                      (int)linak_raw_to_mm(s_move.last_raw, s_base_01mm));
         }

@@ -139,7 +139,12 @@ Presets combine: `just desk-build matter oled`.
    within about a second once the target writes stop.
 6. Nothing ever starts a move at boot, on reconnect, or from a stored value.
    If someone uses the desk's own buttons, the hub only reports the height.
-   A new target replaces the old one.
+   A new target replaces the old one. **A moving desk is never given a
+   different target:** the hub stops it, waits until it has rested 600 ms, and
+   starts again towards the newest target (about 1 s in all). Recorded on the
+   test desk, 2026-12-30: when the target changed mid-move, the desk stopped by
+   itself, ignored every target after that, and the move ended as `no_notify`.
+   A start right after a stop waits for the same rest.
 
 ## Web API
 
@@ -451,7 +456,7 @@ connected (76.5 cm, not moved), from a Mac on the same Wi-Fi:
 
 | | |
 |---|---|
-| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body. One-screen version: 10,038 B, 188 ms. With dials and loading shapes: 11,639 B |
+| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body. One-screen version: 10,038 B, 188 ms. With dials and loading shapes: 11,657 B |
 | App image | 1,536,624 B, 22 % of the slot free |
 | Load: 5 clients for 25 s | 349 of 349 requests answered, median 111 ms, 95 % under 314 ms; one-screen version 372 of 372, 105 ms, 294 ms |
 | Others wait behind a silent client | 5.7 s (14.9 s before the fix) |
