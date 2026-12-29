@@ -27,6 +27,7 @@
 - [Resolution](research/resolution.html): QVGA/VGA/SVGA measured without PSRAM
 - [Matter vs HomeKit garage control](research/matter-homekit-garage.html)
 - [Software updates over Wi-Fi (OTA)](research/ota-over-wifi.html): flash fits two 1.9 MB slots; push upload fits RAM, HTTPS pull is tight
+- [Desk hub web page](research/desk-ui.html): plain HTML against frameworks and C, the design, what was tried, tests (simulated desk)
 
 ## Rules for contributors (human or AI)
 - Every decision, measurement or study goes into docs/ ([how](contributing-docs.html))

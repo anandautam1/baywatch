@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baywatch Desk</title>
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#d5ece7,#16203c);--floor:light-dark(#fff,#0f162b);--ink:light-dark(#1f2b46,#eef3f5);--line:light-dark(#1f2b46,#0a1022);--room:light-dark(#fffaf0,#30406d);--boards:light-dark(#f6dfbb,#3b4875);--rug:light-dark(#7cc7bc,#2d7a74);--wood:light-dark(#f9d9a8,#e2b981);--metal:light-dark(#f6eee0,#c3cade);--dark:light-dark(#33415f,#1a2443);--pane:light-dark(#fff,#dfe5ef);--sky:light-dark(#bde4f2,#0f1733);--sun:light-dark(#f7cb3f,#f2cf5b);--leaf:light-dark(#3fa294,#43a396);--pot:light-dark(#f3b27c,#d0915f);--skin:light-dark(#f2b88f,#dba179);--aim:light-dark(#2456e6,#a9c0ff);--on:light-dark(#fff,#0f162b);--stop:#cf332c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scrollbar-gutter:stable}html,body{height:100%}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+#scene{background:var(--wall);position:relative;overflow:hidden;height:max(340px,59svh)}
+header{position:absolute;inset:14px 16px auto;display:flex;justify-content:space-between;gap:12px;z-index:1}
+h1{font-size:16px;margin:0}
+#state::before{content:"";display:inline-block;width:10px;height:10px;border-radius:9px;margin-right:7px;background:var(--stop)}
+#state.ok::before{background:var(--leaf)}
+#num{position:absolute;top:38px;left:0;right:0;text-align:center;z-index:1;pointer-events:none;padding:0 16px}
+#height{font-size:clamp(46px,14vw,68px);font-weight:750;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.off #height{font-size:26px;letter-spacing:0;line-height:1.15}
+#note{min-height:1.4em}
+svg{position:absolute;inset:114px 0 0;width:100%;height:calc(100% - 124px);overflow:visible;stroke:var(--line);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+svg text{stroke:none;font-size:13px;font-weight:650;fill:var(--ink)}
+#hit{stroke:none;cursor:ns-resize;touch-action:none;fill:transparent;outline:0}
+#hit:focus-visible{stroke:var(--aim);stroke-width:2}
+#ghost{fill:var(--aim);fill-opacity:.1;stroke:var(--aim);stroke-width:2.5;stroke-dasharray:6 4}
+.off .f{filter:grayscale(1) contrast(.3) brightness(1.3)}
+.off #hit,.off #ghost{display:none}
+#pair{display:none;fill:var(--aim)}
+.pairing #pair{display:block;animation:p 1s infinite alternate}
+@keyframes p{to{opacity:.25}}
+#panel{padding:16px 16px 0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:560px;margin:auto}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button,input{font:inherit;min-height:50px;border-radius:14px;border:2px solid var(--ink);background:none;color:var(--ink);padding:6px 12px}
+button{font-weight:650;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--aim);outline-offset:2px}
+.big{background:var(--ink);color:var(--floor);font-size:19px;min-height:60px}
+.big span{font-weight:400;opacity:.85;margin-left:5px}
+.step{flex:0 0 58px;font-size:24px}
+#go{background:var(--aim);border-color:var(--aim);color:var(--on)}
+#go:disabled{background:none;border:2px dashed;color:var(--ink);opacity:.75}
+#bar{position:sticky;top:0;bottom:0;z-index:2;padding:6px 0 14px;background:var(--floor)}
+#stop{width:100%;min-height:64px;font-size:22px;border-color:var(--stop);background:var(--stop);color:#fff}
+.moving #stop{box-shadow:0 0 0 6px #cf332c55}
+#err{position:fixed;inset:12px 12px auto;z-index:3;max-width:480px;margin:auto;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--floor);font-weight:650}#err:empty{display:none}
+#log{min-height:92px;padding:6px 0}#since{font-weight:650}
+#day{display:flex;height:20px;margin:8px 0 6px;border-radius:7px;overflow:hidden;border:2px solid var(--ink)}
+.s{background:var(--sun)}.t{background:var(--leaf)}
+#tot i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid var(--ink);margin:0 6px 0 0;vertical-align:-1px}#tot span{margin-right:12px}
+#more{border:0;padding:0;text-align:left;font-weight:400}
+#more::before{content:"";display:inline-block;width:8px;height:8px;margin:0 12px 2px 3px;border:solid;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .3s}
+#more[aria-expanded=true]::before{transform:rotate(45deg)}
+#set{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:.32s cubic-bezier(.2,.7,.2,1)}
+#more[aria-expanded=true]+#set{grid-template-rows:1fr;opacity:1;visibility:visible}
+#set>div{overflow:hidden;padding:0 4px;margin:0 -4px}#set>div>*{margin:10px 0}
+#found{padding:0;list-style:none}#found button,#scan{width:100%}#found li{margin:8px 0}
+small,.small{font-size:14px}
+@media(min-width:680px){
+main{grid-template:1fr/minmax(0,1.35fr) minmax(300px,1fr)}
+#scene{position:sticky;top:0;height:100vh;height:100dvh}
+#panel{padding:max(28px,18vh) 28px 14px;margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app" class="off">
+<section id="scene">
+<header><h1>Baywatch Desk</h1><span id="state">Connecting</span></header>
+<div id="num"><div id="height">Connecting</div><div id="note"></div></div>
+<svg viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet">
+<g id="room"></g><g class="f"><g id="low"></g><g id="tube"></g></g>
+<g id="desk"><g class="f" id="top"></g><circle id="pair" r="7"/></g>
+<path id="ghost"/><g class="f" id="man"><g id="fig"><g id="chair"></g><g id="who"></g><g id="back"></g></g></g>
+
+<rect id="hit" x="92" y="140" width="196" height="185" rx="8" tabindex="0" role="slider" aria-label="Target height" aria-orientation="vertical"/>
+</svg>
+</section>
+<section id="panel">
+<div id="err" role="alert"></div>
+<div class="row"><button class="big act" id="bsit">Sit<span id="sit"></span></button><button class="big act" id="bstand">Stand<span id="stand"></span></button></div>
+<div class="row"><button class="step act" id="dn" aria-label="Aim 1 cm lower">−</button><button class="act" id="go">Drag the desk to aim</button><button class="step act" id="up" aria-label="Aim 1 cm higher">+</button></div>
+<div id="bar"><button id="stop">Stop</button></div>
+<div id="log"><div id="since"></div><div id="day" role="img" aria-label="Last 24 hours"></div><div id="tot" class="small"></div></div>
+<button id="more" aria-expanded="false" aria-controls="set">Presets, desk and calibration</button><div id="set"><div>
+<div class="row"><button class="act" id="ssit">Save as sit</button><button class="act" id="sstand">Save as stand</button></div>
+<div class="row"><input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="Measured cm" aria-label="Measured height in cm"><button class="act" id="calgo">Calibrate</button></div>
+<button id="scan">Scan for desks</button><ul id="found"></ul>
+<div class="small" id="sys"></div>
+<div class="small">No login: keep this on your home network. The desk's own collision detection stays in charge.</div>
+</div></div>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cm=m=>(m/10).toFixed(1),Y=m=>-m/10; // 1 drawing unit = 1 cm, on every axis
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const why={reached:'',none:'',already_there:'Already there',user:'Stopped',stalled:'The desk stopped early. Check for anything in the way.',wrong_way:'Stopped: moved the wrong way',no_notify:'Stopped: lost the height reading',timeout:'Stopped: took too long',disconnected:'Move ended: desk disconnected'};
+// Hub: s = last /status, at = when it came, on = desk connected
+let s=null,on=false,at=0,timer,seq=0,misses=0,logAt=-1e9,was=false,calOk=0;
+// Person: aim = chosen but not sent, pend = sent but not confirmed yet, halt = height when Stop was pressed
+let aim=null,pend=null,halt=null,sending=null,drag=null;
+// Drawing: desk height and speed on screen, figure opacity and its speed, pose, start of a trip, hand height
+let shown=null,vel=0,then=0,drawn=null,seen=null,sv=0,stand=false,trip=null,grip=0,held=null;
+const goal=()=>pend?pend.mm:s.moving&&halt===null?s.target_mm:null; // where the desk is going
+const put=(e,m)=>e.setAttribute('transform','translate(0 '+Y(m)+')');
+const text=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+
+async function call(path,body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),body?3000:1500);
+  try{
+    const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal}:{cache:'no-store',signal:c.signal});
+    const j=await r.json();
+    if(!r.ok||j.ok===false)throw Error(j.error||'HTTP '+r.status);
+    return j;
+  }finally{clearTimeout(t)}
+}
+async function post(path,body,fail){
+  $('err').textContent='';
+  let ok=true;
+  try{await call(path,body)}catch(e){ok=false;$('err').textContent=fail||(e.message==='desk not connected'?'The desk is not connected.':'That did not work: '+e.message)}
+  poll();
+  return ok;
+}
+async function poll(){
+  clearTimeout(timer);
+  if(document.hidden)return;
+  const n=++seq;
+  let j=null;
+  try{j=await call('/status')}catch(e){}
+  if(n!==seq)return; // a newer poll is already running
+  if(!j&&s&&++misses<2){timer=setTimeout(poll,200);return} // one lost reply is normal on Wi-Fi: ask again before saying so
+  if(j)misses=0;
+  s=j;at=performance.now();
+  if(pend&&(!s||!s.connected||s.moving||pend.sent&&at-pend.sent>1500))pend=null;
+  if(!s||!s.moving)halt=null;
+  render();
+  if(on&&(was&&!s.moving||at-logAt>60000)){logAt=at;log()}
+  was=on&&s.moving;
+  if(s&&(s.scanning||!s.desk.chosen))list();
+  clearTimeout(timer);
+  timer=setTimeout(poll,s&&(pend||halt!==null||s.moving||s.speed||s.scanning)?300:2000);
+}
+function render(){
+  on=!!s&&s.connected&&s.height_mm!==null;
+  const st=s?s.state:'offline',busy=on&&(s.moving||s.speed!==0);
+  $('app').className=(on?'':'off ')+(busy?'moving ':'')+st;
+  $('state').className=on?'ok':'';
+  text($('state'),{connected:'Connected',pairing:'Pairing',no_desk:'No desk',offline:'Hub offline',disconnected:'Disconnected'}[st]||'Connecting');
+  document.querySelectorAll('.act').forEach(b=>b.disabled=!on);
+  if(!on){
+    shown=aim=drag=pend=halt=null;
+    text($('height'),{pairing:'Press the pairing button on the desk',no_desk:'No desk chosen yet',offline:'Can’t reach the hub'}[st]||'Desk disconnected');
+    text($('note'),{no_desk:'Open the settings below and scan',offline:'Trying again every 2 seconds'}[st]||'');
+  }else text($('note'),halt!==null?'Stopping…':s.moving?(s.target_mm>s.height_mm?'▲ Going up to ':'▼ Going down to ')+cm(s.target_mm)+' cm'+(Math.abs(s.speed)>9?', '+Math.ceil(Math.abs((s.target_mm-s.height_mm)/s.speed))+' s left':''):s.speed?'Moved with the desk’s own buttons':why[s.last_stop]??'');
+  if(s){
+    text($('sit'),cm(s.presets.sit_mm));text($('stand'),cm(s.presets.stand_mm));
+    $('scan').disabled=s.scanning;text($('scan'),s.scanning?'Scanning…':'Scan for desks');
+    text($('sys'),(s.desk.chosen?s.desk.name+' · ':'')+'limits '+cm(s.limits.min_mm)+'–'+cm(s.limits.max_mm)+' cm · '+s.wifi.ssid+' '+s.wifi.ip+' · heap '+s.free_heap+' (min '+s.min_free_heap+')');
+  }
+  aimed();
+}
+function aimed(){
+  const g=on?aim??goal():null,far=on&&aim!==null&&Math.abs(aim-s.height_mm)>5;
+  $('ghost').style.display=g===null?'none':'';
+  if(g!==null){
+    put($('ghost'),g);
+    const over=g<s.height_mm?$('desk'):$('man'); // a lower target lies behind the desktop; the figure is always in front
+    if($('ghost').nextElementSibling!==over)over.before($('ghost'));
+    if(aim!==null)$('ghost').style.opacity=1;
+  }
+  $('go').disabled=!far;
+  text($('go'),aim===null?'Drag the desk to aim':'Go to '+cm(aim)+' cm');
+  if(on){const h=$('hit'),v=g??s.height_mm;put(h,v);
+    for(const [k,x] of [['min',s.limits.min_mm],['max',s.limits.max_mm],['now',v]])h.setAttribute('aria-value'+k,x/10);
+    h.setAttribute('aria-valuetext',cm(v)+' cm')}
+}
+function setAim(m){if(!on)return;aim=Math.min(s.limits.max_mm,Math.max(s.limits.min_mm,m));aimed()}
+const nudge=n=>on&&setAim(Math.round((aim??goal()??s.height_mm)/10)*10+n); // while moving, count from the target
+// Glide between polls using the reported speed, never past the target and
+// never more than 0.7 s ahead of the last real reading.
+function frame(now){
+  if(on){
+    let e=s.height_mm+s.speed*Math.min(.7,(now-at)/1000);
+    if(halt!==null)e=halt;
+    else if(s.moving)e=s.target_mm>s.height_mm?Math.min(e,s.target_mm):Math.max(e,s.target_mm);
+    if(shown===null||still.matches){shown=e;vel=0}
+    else{ // critically damped spring: speed changes are smooth at any frame rate
+      const w=6,dt=Math.min(.05,(now-then)/1000),o=shown-e,q=(vel+w*o)*dt,k=Math.exp(-w*dt);
+      vel=(vel-w*q)*k;shown=e+(o+q)*k;
+      if(s.moving&&(s.target_mm>s.height_mm?shown>s.target_mm:shown<s.target_mm)){shown=s.target_mm;vel=0}
+    }
+    // A move that changes posture: the figure clears, then its new pose turns from
+    // see-through to solid as the desk closes in on the target.
+    const to_mm=goal(),lo=s.presets.sit_mm,u=((to_mm??shown)-lo)/Math.max(100,s.presets.stand_mm-lo),want=stand?u>.42:u>.58;
+    const dt=still.matches?9:Math.min(.05,(now-then)/1000),old=seen;
+    if(to_mm===null)trip=null;
+    if(seen===null){stand=u>.5;seen=1;grip=shown}
+    if(want!==stand&&seen<.01){stand=want;held=null;if(to_mm===null)grip=shown;else{trip=shown;grip=to_mm}}
+    let to=want===stand?1:0;
+    if(trip!==null&&to){const v=Math.min(1,Math.max(0,1-(Math.abs(to_mm-shown)-15)/Math.max(1,.45*Math.abs(to_mm-trip)-15)));to=v*v*(3-2*v)}
+    const o2=seen-to,q2=(sv+7*o2)*dt,k2=Math.exp(-7*dt);sv=(sv-7*q2)*k2;seen=to+(o2+q2)*k2;
+    if(Math.abs(to-seen)<.004&&Math.abs(sv)<.05){seen=to;sv=0}
+    grip+=((trip===null?shown:to_mm)-grip)*(1-Math.exp(-9*dt));
+    if(to_mm!==null&&aim===null)$('ghost').style.opacity=Math.min(1,Math.max(0,(Math.abs(to_mm-shown)-5)/40)); // dissolves as the desk reaches it
+    if(seen!==old)$('fig').style.opacity=seen.toFixed(3);
+    if(held===null||Math.abs(grip-held)>.4){held=grip;person(grip)}
+    if(drawn===null||Math.abs(shown-drawn)>.05){drawn=shown;put($('desk'),shown);put($('low'),shown)} // idle page draws nothing
+    text($('height'),cm(shown)+' cm');
+  }
+  then=now;
+  requestAnimationFrame(frame);
+}
+async function move(body,mm){
+  const mine=pend={mm,sent:0};
+  aim=halt=null;aimed();
+  const sent=sending=post('/move',body),ok=await sent;
+  if(sending===sent)sending=null;
+  if(ok)mine.sent=performance.now();else if(pend===mine){pend=null;aimed()}
+}
+async function stop(){
+  const race=sending,send=()=>post('/stop',{},'Stop did not reach the hub. Use the desk’s own buttons.');
+  if(on&&(pend||s.moving))halt=shown;
+  aim=pend=null;
+  if(s)render();
+  await send();
+  if(race){await race;if(!pend)send()} // a move was still on its way and could land after the first Stop
+}
+const go=()=>{if(!$('go').disabled)move({height_mm:aim},aim)};
+$('more').onclick=()=>$('more').setAttribute('aria-expanded',$('more').getAttribute('aria-expanded')!=='true');
+$('stop').onclick=stop;$('go').onclick=go;
+$('up').onclick=()=>nudge(10);$('dn').onclick=()=>nudge(-10);
+for(const p of ['sit','stand']){
+  $('b'+p).onclick=()=>move({preset:p},s.presets[p+'_mm']);
+  $('s'+p).onclick=()=>post('/presets',{save:p});
+}
+$('cal').oninput=()=>{calOk=0;text($('calgo'),'Calibrate')};
+$('calgo').onclick=async()=>{
+  const v=parseFloat($('cal').value);if(isNaN(v))return;
+  if(!calOk){calOk=1;return text($('calgo'),'Set to '+v+' cm?')}
+  calOk=0;text($('calgo'),'Calibrate');
+  if(await post('/calibrate',{height_mm:Math.round(v*10)}))$('cal').value='';
+};
+const dur=m=>(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min';
+async function log(){ // one letter per 10 min, oldest first: s low, t high, - no data
+  try{
+    const j=await call('/log'),m=Math.floor(j.since_s/60),n=c=>j.slots.split(c).length*10-10;
+    text($('since'),'At '+(j.low?'sitting':'standing')+' height '+(m?'for '+dur(m):'just now')+(j.low&&m>=45?'. Time to stand?':''));
+    $('day').innerHTML=(j.slots.match(/s+|t+|[^st]+/g)||[]).map(x=>'<b class="'+(x[0]==='s'?'s':x[0]==='t'?'t':'')+'" style="flex:'+x.length+'"></b>').join('');
+    $('tot').innerHTML='<span><i class="t"></i>Stood '+dur(n('t'))+'</span><span><i class="s"></i>Sat '+dur(n('s'))+'</span>in 24 h';
+  }catch(e){}
+}
+async function list(){
+  try{
+    const j=await call('/scan');
+    $('found').replaceChildren(...j.desks.map(d=>{const l=document.createElement('li'),b=document.createElement('button');
+      b.textContent=(d.name||'Unnamed')+' ('+d.rssi+' dBm)';b.onclick=()=>post('/desk',{addr:d.addr});l.append(b);return l}));
+  }catch(e){}
+}
+$('scan').onclick=()=>post('/scan',{}).then(()=>setTimeout(list,6500));
+const hit=$('hit');
+hit.onpointerdown=e=>{if(!on)return;hit.setPointerCapture(e.pointerId);drag={y:e.clientY,m:aim??s.height_mm,k:10/hit.getScreenCTM().d}};
+hit.onpointermove=e=>{if(drag)setAim(Math.round((drag.m-(e.clientY-drag.y)*drag.k)/5)*5)};
+hit.onpointerup=hit.onpointercancel=()=>drag=null;
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();return stop()}
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,button'))return;
+  const f={ArrowUp:()=>nudge(10),ArrowDown:()=>nudge(-10),s:()=>on&&setAim(s.presets.sit_mm),t:()=>on&&setAim(s.presets.stand_mm),Enter:()=>!e.repeat&&go()}[e.key];
+  if(f){e.preventDefault();f()}
+});
+document.addEventListener('visibilitychange',poll);
+// Isometric drawing: x runs right-down along the back wall, y left-down, z up (cm).
+const P=(x,y,z)=>[138+(x-y)*.866,190+(x+y)/2-z].map(n=>+n.toFixed(1)).join(' ');
+const F=(c,n=0)=>'style="fill:color-mix(in srgb,var(--'+c+'),#0b1a3a '+n+'%)"'; // flat colours, no filters: cheap to redraw
+const poly=(c,a,n)=>'<path '+F(c,n)+' d="M'+a.map(p=>P(...p)).join('L')+'z"/>';
+const lid=(c,x,y,z,w,d,h)=>poly(c,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]]);
+const sides=(c,x,y,z,w,d,h)=>poly(c,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],12)+poly(c,[[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],24);
+const box=(...a)=>lid(...a)+sides(...a);
+const shift=p=>' transform="translate('+p+')"',onWall=p=>' transform="matrix(.866 .5 0 1 '+p+')"',onSide=p=>' transform="matrix(.866 -.5 0 1 '+p+')"';
+const shape=(c,d,x='')=>'<path '+F(c)+' d="'+d+'"'+x+'/>',dot=(c,x,y,r)=>'<circle '+F(c)+' cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+// Outlined limb: every outline first, then every colour, so the joints stay clean. Parts: [colour, width, points]
+const limb=(...a)=>[3.4,0].map(o=>a.map(([c,w,...p])=>'<path fill="none" stroke="var(--'+(o?'line':c)+')" stroke-width="'+(w+o)+'" d="M'+p.join('L')+'"/>').join('')).join('');
+const leaf='M0 0Q-12-13 0-32Q12-13 0 0zM0-3V-22';
+const plant=(p,k)=>'<g transform="translate('+p+') scale('+k+')">'+[-62,58,-30,28,0].map(n=>shape('leaf',leaf,' transform="rotate('+n+')"')).join('')+'</g>';
+let scale='';
+for(let c=60;c<=130;c+=10){const b=c%20===0;
+  scale+='<path stroke="var(--ink)" d="M'+P(172,0,c)+'L'+P(b?182:178,0,c)+'"/>'+(b?'<text'+onWall(P(185,0,c-4.5))+'>'+c+'</text>':'')}
+const pane=(a,b)=>poly('sky',[[0,a,95],[0,b,95],[0,b,155],[0,a,155]]);
+const legs=[45,137],each=f=>legs.map(f).join('');
+$('room').innerHTML=box('boards',0,0,-9,212,150,9)
+  +poly('room',[[0,0,0],[212,0,0],[212,0,172],[0,0,172]])+poly('room',[[0,0,0],[0,150,0],[0,150,172],[0,0,172]],9)
+  +poly('pane',[[0,40,90],[0,124,90],[0,124,160],[0,40,160]])+pane(45,80)+pane(84,119)+dot('sun',...P(0,64,135).split(' '),8)
+  +poly('rug',[[50,56,0],[168,56,0],[168,142,0],[50,142,0]])+scale
+  +'<g class="f">'+each(x=>box('dark',x-1,8,0,10,60,4)+lid('metal',x,33,4,8,8,56))+'</g>'
+  +box('pot',10,112,0,18,18,20)+plant(P(19,121,20),1.35);
+$('low').innerHTML=each(x=>box('metal',x+1.5,34.5,-66,5,5,62));
+$('tube').innerHTML=each(x=>sides('metal',x,33,4,8,8,56));
+$('top').innerHTML='<path stroke="var(--ink)" stroke-width="4" d="M'+P(165,0,0)+'L'+P(182,0,0)+'"/>'+box('wood',25,2,-5,140,70,5)
+  +box('pot',34,12,0,12,12,11)+plant(P(40,18,11),.85)
+  +box('dark',84,14,0,22,14,1.5)+box('dark',93,17,1,4,3,12)+box('dark',66,18,11,58,3,35)
+  +'<g'+onWall(P(68,21,44))+'>'+shape('sun','M0 0h54v31h-54z')+shape('pane','M8 0h11l-14 31h-5v-14z',' stroke="none" opacity=".45"')+'</g>'
+  +box('dark',78,44,0,32,12,1.5)+box('pane',117,48,0,5,8,2)
+  +shape('sun','M4 2q8-1 7 4t-8 4',shift(P(143,35,9))+' fill-opacity="0"')+box('sun',140,32,0,8,8,10)+box('dark',146,69,-8,13,4,3);
+// Office chair: wheels, column and seat go behind the figure, the backrest in front (it is nearer to us).
+const hub=P(96,100,7),wheels=[[96,120],[115,106],[108,84],[84,84],[77,106]].map(([x,y])=>P(x,y,4));
+$('chair').innerHTML=wheels.map(w=>limb(['dark',4,hub,w])+dot('dark',...w.split(' '),3.4)).join('')+limb(['dark',6,hub,P(96,100,40)])+box('leaf',81,84,41,30,30,7);
+$('back').innerHTML=limb(['dark',5,P(96,112,42),P(96,120,50),P(96,118,66)])+box('leaf',83,113,58,26,6,40);
+// Joint between two points for bones of fixed length a and b, so arms bend and never stretch.
+const bend=([y,z],[Y,Z],a,b)=>{const p=Y-y,q=Z-z,d=Math.hypot(p,q),e=(d*d+a*a-b*b)/(2*d),h=Math.sqrt(Math.max(0,a*a-e*e));return[y+(p*e-q*h)/d,z+(q*e+p*h)/d]};
+function person(m){ // two still poses in side view, [y, z] per joint; the hands stay on the keyboard
+  const [hip,knee,ankle,neck]=stand?[[88,92],[85,50],[88,9],[87,136]]:[[101,54],[69,49],[67,9],[99,99]];
+  const mix=(a,b,n)=>a.map((v,i)=>v+(b[i]-v)*n),J=(x,p)=>P(x,...p);
+  const leg=x=>limb(['skin',6,J(x,mix(knee,ankle,.8)),J(x,ankle)],['sun',12,J(x,knee),J(x,mix(knee,ankle,.78))],['sun',13,J(stand?x*.7+28.8:x,hip),J(x,knee)])
+    +shape('pane','M-4-5h8q3 5 10 6 4 1 3 5h-18q-4 0-4-5z',onSide(J(x,[ankle[0],ankle[1]-2])));
+  const arm=x=>{
+    const sh=[neck[0]-1,neck[1]-7];let y=55-sh[0],z=m/10+4-sh[1];const f=Math.min(1,50/Math.hypot(y,z)),hand=[sh[0]+y*f,sh[1]+z*f],el=bend(sh,hand,27,25);
+    return limb(['skin',6.5,J(x,sh),J(x,el),J(x,hand)],['skin',7.5,J(x,mix(el,hand,.93)),J(x,hand)],['leaf',9.5,J(x,sh),J(x,mix(sh,el,.55))])};
+  const [a,b]=J(96,neck).split(' ').map(Number),[c,d]=J(96,hip).split(' ').map(Number),e=(b+d)/2;
+  const w=stand?12.5:10.5,h=stand?4:1; // shirt hem: covers the hips when standing
+  $('who').innerHTML=arm(86)+leg(90)+leg(102)+(stand?'<path stroke="var(--sun)" stroke-width="15" d="M'+c+' '+(d+2)+'v7"/>':'')
+    +shape('leaf','M'+(a-5)+' '+(b-1)+'Q'+(a-13)+' '+(b+1)+' '+(a-12)+' '+(b+12)+'Q'+(a-8)+' '+e+' '+(c-w)+' '+(d+h)+'Q'+c+' '+(d+h+6)+' '+(c+w)+' '+(d+h)+'Q'+(a+8)+' '+e+' '+(a+13)+' '+(b+15)+'Q'+(a+13)+' '+(b+1)+' '+(a+5)+' '+(b-1)+'z')
+    +limb(['skin',7,a+' '+(b-1),(a+1)+' '+(b-9)])
+    +'<g'+shift((a+2)+' '+(b-19))+'>'+shape('dark','M-10-7Q-24-8-21 9Q-14 7-9 1z')
+    +shape('skin','M-8-6Q-6-12 2-12Q10-11 10-3L13 1.5L10 3Q10 11 3 11Q-6 11-8 4z')+shape('dark','M10-6Q8-16-2-15.5Q-14-14-13 0Q-12 7-7 8Q-3 6-4 0Q-2-6 3-8Q7-5 10-6z')
+    +dot('skin',-3,2,2.6)+'<g stroke="none">'+dot('line',6.5,-1,1.3)+'<g opacity=".5">'+dot('stop',4,4.5,2)+'</g></g>'+'<path fill="none" d="M6 6.5q2 1.5 3.5 0"/></g>'
+    +arm(106);
+  for(const i of['chair','back'])$(i).setAttribute('transform',stand?'translate(-33 5)':'translate(0 0)'); // rolled back, clear of the legs
+}
+const q=P(153,73,-7).split(' ');$('pair').setAttribute('cx',q[0]);$('pair').setAttribute('cy',q[1]);
+$('ghost').setAttribute('d','M'+[[25,2,0],[165,2,0],[165,72,0],[25,72,0]].map(p=>P(...p)).join('L')+'zM'+P(165,0,0)+'L'+P(182,0,0));
+put($('desk'),720);put($('low'),720);person(720);
+poll();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
