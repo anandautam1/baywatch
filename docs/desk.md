@@ -348,12 +348,16 @@ flashed before this change need one USB flash.
 laptop: 1.5 MB uploaded straight from the terminal, rebooted into `ota_1`
 with the LED on, still there after the 90 s rollback window (confirmed),
 free heap 38,004 B, lowest 22,848 B during the update. Wrong password: 401,
-firmware unchanged. Not tried yet: a cut-off upload and a forced rollback.
+firmware unchanged. A second update (LED period 1 s → 0.5 s) went into
+`ota_0` and was still running 16 min later. `desk-build` now regenerates
+the build's `sdkconfig` when a defaults or preset file is newer (ESP-IDF
+otherwise keeps the old values). Not tried yet: a cut-off upload and a
+forced rollback.
 
 ### Heartbeat LED
 
 Preset `led` (`CONFIG_DESK_LED`): blinks once per `DESK_LED_PERIOD_MS`
-(1000 ms) on every pin in `DESK_LED_GPIOS`. The owner's M5Cam LED pin is not
+(500 ms in the preset) on every pin in `DESK_LED_GPIOS`. The owner's M5Cam LED pin is not
 pinned down (decision 0012), so the preset blinks all its free pins (2, 4,
 12, 13, 14, 16, 32, 33). Whether the LED is visibly blinking was not seen
 yet.
