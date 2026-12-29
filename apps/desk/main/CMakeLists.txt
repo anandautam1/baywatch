@@ -1,4 +1,4 @@
-set(srcs "app_main.c" "desk_ble.c" "settings.c" "wifi.c" "web.c" "display.c" "button.c" "ota.c" "led.c")
+set(srcs "app_main.c" "desk_ble.c" "settings.c" "wifi.c" "web.c" "daylog.c" "display.c" "button.c" "ota.c" "led.c")
 set(reqs linak bt nvs_flash esp_wifi esp_netif esp_event esp_http_server esp_timer json
          esp_lcd esp_driver_i2c esp_driver_gpio mdns app_update esp_app_format)
 # Matter: requirements are resolved before Kconfig values exist, so the
@@ -16,11 +16,22 @@ idf_component_register(
     SRCS ${srcs}
     INCLUDE_DIRS "."
     REQUIRES ${reqs}
-    EMBED_TXTFILES "web/index.html"
 )
 if(CONFIG_DESK_MATTER)
     target_compile_options(${COMPONENT_LIB} PRIVATE "-DCHIP_HAVE_CONFIG_H")
     set_property(TARGET ${COMPONENT_LIB} PROPERTY CXX_STANDARD 17)
+endif()
+
+# The page: trimmed and gzipped at build time (tools/pack_page.py), sent as is.
+if(NOT CMAKE_BUILD_EARLY_EXPANSION)
+    idf_build_get_property(python PYTHON)
+    set(page "${CMAKE_CURRENT_LIST_DIR}/web/index.html")
+    set(pack "${CMAKE_CURRENT_LIST_DIR}/../tools/pack_page.py")
+    set(page_gz "${CMAKE_CURRENT_BINARY_DIR}/index.html.gz")
+    add_custom_command(OUTPUT "${page_gz}" COMMAND ${python} "${pack}" "${page}" "${page_gz}"
+        DEPENDS "${page}" "${pack}" COMMENT "Packing the desk page" VERBATIM)
+    add_custom_target(desk_page DEPENDS "${page_gz}")
+    target_add_binary_data(${COMPONENT_LIB} "${page_gz}" BINARY DEPENDS desk_page)
 endif()
 
 # Fast tuning (../tune.conf): generated at build time into the build

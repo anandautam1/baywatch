@@ -149,10 +149,11 @@ Everything that moves or changes the desk is **POST with
 
 | Method, path | Body | Purpose |
 |---|---|---|
-| GET `/` | | The page |
+| GET `/` | | The page, gzipped (`curl --compressed`), with an `ETag` |
 | GET `/status` | | JSON below |
-| POST `/move` | `{"height_mm":1050}` or `{"preset":"stand"}` | Move (clamped). 409 if no desk is connected. |
-| POST `/stop` | `{}` (ignored) | Stop now |
+| GET `/log` | | The last 24 hours, below |
+| POST `/move` | `{"height_mm":1050}` or `{"preset":"stand"}` | Move (clamped). 409 if no desk is connected, during an update, or if sent before a Stop (below). |
+| POST `/stop` | `{}` | Stop now, even with an empty or broken body |
 | POST `/presets` | `{"save":"sit"}` | Save the current height as sit or stand |
 | POST `/calibrate` | `{"height_mm":742}`, `{"height_mm":0}` clears | Tape-measure calibration (desk connected and still) |
 | GET `/scan` | | Desks found by the last scan |
@@ -179,8 +180,22 @@ mm/s (negative = down). `last_stop` is one of `none`, `reached`,
 `already_there`, `no_height`. `base_source` is `desk`, `nvs` (calibrated),
 `kconfig` or `fallback`.
 
-The page polls `/status` every 500 ms while the desk moves (or a scan runs)
+The page polls `/status` every 300 ms while the desk moves (or a scan runs)
 and every 2 s otherwise.
+
+**Command numbers (optional).** `/move` and `/stop` accept `"c"` (a random id
+per page) and `"n"` (a counter). A move numbered before that page's last Stop
+gets 409 `stopped`, so a Go that arrives late cannot start the desk
+({doc}`decisions/0019-desk-page-gzipped-numbered-commands`).
+
+`GET /log`: `{"low":true,"since_s":3120,"slots":"--sst…"}`. `slots` has 144
+letters, one per 10 minutes, oldest first: `s` sitting height, `t` standing
+height, `-` no data. `low` is `null` until a height was seen. It is kept in RAM
+and starts empty after a restart. It knows the desk's height, not whether
+anybody is there.
+
+A client that goes silent in the middle of a request is dropped after 3 s,
+because the one web server task also serves everybody else's Stop.
 
 ## Security
 
@@ -354,8 +369,11 @@ the build's `sdkconfig` when a defaults or preset file is newer (ESP-IDF
 otherwise keeps the old values). On 2026-12-29 two more updates in a row
 (LED 500 → 400 → 500 ms), each built and sent with `just desk-ota`:
 `ota_1` then `ota_0`, new build time each time, both still running after
-the 90 s rollback window. Not tried yet: a cut-off upload and a forced
-rollback.
+the 90 s rollback window.
+
+On 2026-12-30: half an image sent, then silence. The hub gave up and answered
+others again after 17.5 s, same firmware, no restart, desk still. The next
+update worked. Not tried yet: a forced rollback.
 
 **Build time.** A changed setting rewrites `sdkconfig.h`, which nearly
 every file includes, so a Matter build recompiled everything: about 12 min.
@@ -423,6 +441,33 @@ Preset `led` (`CONFIG_DESK_LED`): blinks once per `LED_PERIOD_MS`
 pinned down (decision 0012), so the preset blinks all its free pins (2, 4,
 12, 13, 14, 16, 32, 33). Whether the LED is visibly blinking was not seen
 yet.
+
+## The page on the board
+
+Measured 2026-12-30, `matter led` build on the test board with a desk
+connected (76.5 cm, not moved), from a Mac on the same Wi-Fi:
+
+| | |
+|---|---|
+| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body |
+| App image | 1,536,624 B, 22 % of the slot free |
+| Load: 5 clients for 25 s | 349 of 349 requests answered, median 111 ms, 95 % under 314 ms |
+| Others wait behind a silent client | 5.7 s (14.9 s before the fix) |
+| Free heap | about 37 KB idle |
+
+**Lowest free heap** since start, after 5 clients polling and then 5 browser
+pages, one restart per number:
+
+| Build | Lowest free heap |
+|---|---|
+| Before the new page | 18.1, 15.3, 16.6 KB |
+| New page, 32 Wi-Fi buffers | **1.8**, 12.4, 18.7 KB (and 4.3 KB in a mixed run) |
+| New page, 12 Wi-Fi buffers | 14.9, 14.7, 10.4, 12.8 KB |
+
+The dips vary too much between runs to blame one change. The likely cause is
+Wi-Fi packets piling up while the radio is shared with Bluetooth, so the
+Matter build now limits them. Four runs without a deep dip are encouraging,
+not proof: watch `min_free_heap` in `/status`.
 
 ## Resources (lite preset)
 

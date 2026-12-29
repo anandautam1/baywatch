@@ -6,24 +6,21 @@
 
     uv run ui_maker.py build          # mockup + what the ESP32 would serve
     uv run ui_maker.py test           # interaction tests, Chromium and WebKit
+    uv run ui_maker.py layout         # 20 screen sizes, large text, dark mode
+    uv run ui_maker.py random         # random presses on a bad network
     uv run ui_maker.py shots          # screenshots for docs and issues
 
 See README.md.
 """
-import gzip
 import pathlib
 import re
 import sys
 
 HERE = pathlib.Path(__file__).parent
 OUT = HERE / "build"
-LIMIT = 9 * 1024  # gzipped bytes; raise it on purpose, not by accident
-
-
-def trim(page: str) -> str:
-    """Drop comments and indentation. Names stay readable; gzip does the rest."""
-    page = re.sub(r"(?m)^\s*//.*$| // [^\n'\"]*$|^\s+", "", page)
-    return re.sub(r"\n+(?=[.#}@:])", "", re.sub(r"\n{2,}", "\n", page))
+PAGE = HERE.parents[1] / "desk/main/web/index.html"  # the page in the firmware
+sys.path.insert(0, str(HERE.parents[1] / "desk/tools"))
+from pack_page import LIMIT, pack, trim  # noqa: E402  the firmware build uses it too
 
 
 def with_sim(page: str, sim: str) -> str:
@@ -41,10 +38,10 @@ def with_sim(page: str, sim: str) -> str:
 
 def build() -> None:
     OUT.mkdir(exist_ok=True)
-    page = (HERE / "desk/page.html").read_text()
+    page = PAGE.read_text()
     sim = (HERE / "desk/sim.html").read_text()
     small = trim(page)
-    packed = gzip.compress(small.encode(), 9, mtime=0)
+    packed = pack(page)
     (OUT / "index.html").write_text(small)
     (OUT / "index.html.gz").write_bytes(packed)
     # The mockup runs the trimmed page, so the tests cover what the ESP32 serves.
@@ -60,6 +57,12 @@ if __name__ == "__main__":
     if command == "test":
         import test_desk
         sys.exit(test_desk.main(OUT / "mockup.html", sys.argv[2:]))
+    if command == "layout":
+        import test_layout
+        sys.exit(test_layout.main(OUT / "mockup.html"))
+    if command == "random":
+        import test_random
+        sys.exit(test_random.main(OUT / "mockup.html", sys.argv[2:]))
     if command == "shots":
         import shots
         shots.main(OUT / "mockup.html", HERE / "screenshots")

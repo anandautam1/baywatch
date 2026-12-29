@@ -139,7 +139,7 @@ def stop_right_after_go(d):
 def stop_overtakes_a_slow_move(d):
     d.set("d.slow = 500"); d.tap("bstand"); d.wait(0.1); d.tap("stop"); d.wait(6)
     assert d.page.evaluate("sim.d.target") is None, "desk still moving after Stop"
-    near(d.mm(), 720, 12); assert d.calls("/stop") == 2
+    near(d.mm(), 720, 0); assert d.text("err") == "", d.text("err")
 
 
 def stop_with_escape(d):

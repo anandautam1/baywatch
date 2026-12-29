@@ -16,6 +16,8 @@ also needs Safari's engine: `uvx playwright@1.66.1 install webkit`.
 just ui build    # writes build/, prints the size, fails over the limit
 just ui test     # interaction tests in Chrome and WebKit (about a minute)
 just ui test stop_halfway reverse_mid_move   # only these
+just ui layout   # 20 screen sizes, dark mode, large text
+just ui random   # random presses on a bad network; `random 17` replays seed 17
 just ui shots    # redraws screenshots/
 ```
 
@@ -24,12 +26,14 @@ bottom fakes pairing, a lost hub, a blocked desk and the desk's own buttons.
 
 | File | What |
 |---|---|
-| `desk/page.html` | The page. Goes to the ESP32 as it is. |
+| `../../desk/main/web/index.html` | The page itself, in the firmware |
+| `../../desk/tools/pack_page.py` | Trims and gzips it; the firmware build runs the same script |
 | `desk/sim.html` | Simulated desk hub and the mockup controls. Never shipped. |
-| `ui_maker.py` | Trims and gzips the page, adds the simulator for the mockup |
+| `ui_maker.py` | Packs the page and adds the simulator for the mockup |
 | `test_desk.py` | Interaction tests on a simulated clock |
+| `test_layout.py`, `test_random.py` | Screen sizes; random use |
 | `shots.py` | Screenshots at fixed moments |
-| `build/index.html.gz` | What the firmware should embed (git-ignored) |
+| `build/index.html.gz` | What the firmware embeds (git-ignored) |
 
 The tests run the trimmed page, the same bytes the ESP32 would serve.
 
@@ -48,10 +52,10 @@ The tests run the trimmed page, the same bytes the ESP32 would serve.
   behind the desktop when the target is lower.
 - **One colour, one meaning.** Blue is only "where the desk is going". Dark is
   "where it is". Do not use blue for decoration.
-- **Stop must win.** If a move is still on its way when Stop is pressed, Stop
-  is sent again after it. `stop_overtakes_a_slow_move` covers this.
+- **Stop must win.** Commands are numbered, and the hub refuses a move sent
+  before the last Stop. `stop_overtakes_a_slow_move` covers this.
 
 ## Another page
 
-Copy `desk/` to a new folder, write its `sim.html` (`<!--HEAD-->`,
+Write the page where its firmware lives, make a folder with its `sim.html` (`<!--HEAD-->`,
 `<!--CONTROLS-->` and `<!--SCRIPT-->` parts), and point `build()` at it.

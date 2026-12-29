@@ -2,8 +2,9 @@
 
 - **Date:** 2026-12-29
 - **Tested on:** Chrome and WebKit (Safari's engine) on a Mac, with a
-  **simulated** desk. Not on a phone, an ESP32 or a real desk.
-- **Outcome:** recommendation below; no firmware changed yet
+  **simulated** desk, and served by the ESP32 (looking only). Not on a phone,
+  and no move on a real desk.
+- **Outcome:** built into the firmware, {doc}`../decisions/0019-desk-page-gzipped-numbered-commands`
 
 ## Question
 Baywatch Desk is a separate ESP32 that moves a standing desk (in progress on
@@ -22,7 +23,7 @@ replies; the browser does all the drawing.
 
 | Option | Verdict |
 |---|---|
-| **Plain HTML, CSS, SVG and JavaScript** | **Chosen.** 9.0 KB gzipped with the drawing, no build chain on the ESP32 side, works offline |
+| **Plain HTML, CSS, SVG and JavaScript** | **Chosen.** 9.1 KB gzipped with the drawing, no build chain on the ESP32 side, works offline |
 | Small framework (Preact, Alpine) | Adds a few KB and a toolchain. The hard parts here are motion and Stop, which a framework does not solve. |
 | React, Tailwind, web fonts, CDN files | Too large, or need internet |
 | HTML built in C for each request | Uses RAM and CPU on the ESP32 for every view, and cannot animate between readings |
@@ -63,21 +64,21 @@ desk and the desk's own buttons.
 
 They found real bugs in the previous version of the page. The important one:
 **a Stop pressed right after Go could reach the hub before the move did, and
-the desk then moved anyway.** The page now sends Stop again once the move has
-been answered. The hub should also guard against this itself.
+the desk then moved anyway.** The hub now refuses such a move.
 
-## Needed in the firmware
-1. Embed `index.html.gz`, send `Content-Encoding: gzip` and an `ETag`.
-2. Add `GET /log`: `{"low":true,"since_s":3120,"slots":"ss-tt…"}`. `slots` has
-   144 letters, one per 10 minutes, oldest first: `s` low, `t` high, `-` no
-   data. About 150 bytes of RAM (estimate).
-3. `matter.cpp` needs no change: Matter and the page use the same functions.
+Two more suites, 2026-12-30:
 
-The log knows the height of the desk, not whether someone is there, and is
-lost on restart.
+- **Layout:** 20 screens from 280×653 to 2560×1440, light and dark, normal and
+  30 % larger text, four states: 320 of 320 pass. The first run had 71
+  failures. The worst: on small phones held sideways, **Stop was off the
+  screen**.
+- **Random:** 48 runs of 60 random presses, half of them on a bad network with
+  desk faults. After each of 436 Stops the desk stopped and stayed stopped.
+  This found the drawn desk skipping 2 mm when the target changed to just
+  behind it.
 
 ## Still to check
-- A real phone (iOS and Android), and the page served by the ESP32
+- A real phone (iOS and Android)
 - A real desk: speed, how far it coasts after Stop, small steps. The desk hub
   counts a target as reached within 5 mm, so steps are 1 cm.
 - Heap while two phones are polling during a move

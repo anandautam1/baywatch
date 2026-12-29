@@ -6,7 +6,7 @@
 <!--SCRIPT-->
 <script>
 { // Stand-in for the ESP32: answers the same paths and JSON as apps/desk/main/web.c.
-const d={state:'connected',h:720,v:0,target:null,own:null,last:'none',sit:720,stand:1100,scan:0,block:0,down:0,lag:120,order:0,slow:0,lose:0,name:'Desk 1234'};
+const d={state:'connected',h:720,v:0,target:null,own:null,last:'none',sit:720,stand:1100,scan:0,block:0,down:0,lag:120,order:0,seen:{},slow:0,lose:0,name:'Desk 1234'};
 const day='-'.repeat(48)+'s'.repeat(11)+'t'.repeat(5)+'s'.repeat(14)+'t'.repeat(7)+'s'.repeat(9)+'-'.repeat(35)+'s'.repeat(6)+'t'.repeat(4)+'s'.repeat(5);
 let low=true,since=Date.now()-52*60e3;
 window.sim={d,calls:[]}; // for the tests: lag = desk task delay, slow = extra delay on /move, lose = drop N status replies
@@ -18,8 +18,8 @@ setInterval(()=>{const t=d.target??d.own;if(t===null)return;
  if(Math.abs(left)<1)return end('reached');
  const want=dir*Math.min(38,Math.max(6,Math.abs(left)*2.2));
  d.v+=Math.max(-3,Math.min(3,want-d.v));d.h+=d.v*.05},50);
-const post={'/move':b=>{if(d.state!=='connected')return[409,'desk not connected'];const mm=clamp(b.height_mm??d[b.preset]),id=++d.order;setTimeout(()=>{if(id===d.order){d.own=null;d.target=mm}},d.lag)},
-'/stop':()=>{const id=++d.order;setTimeout(()=>{if(id===d.order&&d.target!==null)end('user')},d.lag/2)},'/presets':b=>{d[b.save]=Math.round(d.h)},
+const post={'/move':b=>{if(d.state!=='connected')return[409,'desk not connected'];if(b.n<d.seen[b.c])return[409,'stopped'];const mm=clamp(b.height_mm??d[b.preset]),id=++d.order;setTimeout(()=>{if(id===d.order){d.own=null;d.target=mm}},d.lag)},
+'/stop':b=>{d.seen[b.c]=b.n;const id=++d.order;setTimeout(()=>{if(id===d.order&&d.target!==null)end('user')},d.lag/2)},'/presets':b=>{d[b.save]=Math.round(d.h)},
 '/calibrate':b=>{if(b.height_mm<300||b.height_mm>2000)return[400,'height must be 30-200 cm'];d.h=b.height_mm},
 '/scan':()=>{d.scan=Date.now()+3000},'/desk':()=>{d.state='pairing';setTimeout(()=>{if(d.state==='pairing')d.state='connected'},4000)}};
 window.fetch=async(p,o={})=>{
