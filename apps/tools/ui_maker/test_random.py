@@ -72,8 +72,8 @@ def run(job):
 def main(mockup, only=()):
     seeds = [int(s) for s in only] or list(range(SEEDS))
     url = mockup.resolve().as_uri()
-    jobs = [(e, url, seeds[i::2]) for e in ("chrome", "webkit") for i in range(2) if seeds[i::2]]
-    with mp.Pool(len(jobs)) as pool:
+    jobs = [(e, url, seeds[i::4]) for e in ("chrome", "webkit") for i in range(4) if seeds[i::4]]
+    with mp.Pool(min(4, len(jobs))) as pool:
         done = [r for part in pool.imap_unordered(run, jobs) for r in part]
     for engine, seed, _, why in done:
         if why:

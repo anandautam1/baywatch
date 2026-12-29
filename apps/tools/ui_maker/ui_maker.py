@@ -6,7 +6,7 @@
 
     uv run ui_maker.py build          # mockup + what the ESP32 would serve
     uv run ui_maker.py test           # interaction tests, Chromium and WebKit
-    uv run ui_maker.py layout         # 20 screen sizes, large text, dark mode
+    uv run ui_maker.py layout         # 26 screen sizes, large text, dark mode
     uv run ui_maker.py random         # random presses on a bad network
     uv run ui_maker.py shots          # screenshots for docs and issues
 
@@ -28,7 +28,7 @@ def with_sim(page: str, sim: str) -> str:
     head, controls, script = re.split(r"<!--(?:HEAD|CONTROLS|SCRIPT)-->\n", sim)[1:]
     for mark, new in (
         ("</title>\n", "</title>\n" + head),
-        ("</section>\n</main>", controls + "</section>\n</main>"),
+        ("</main>\n", "</main>\n" + controls),
         ("<script>", script + "<script>"),
     ):
         assert page.count(mark) == 1, f"expected one {mark!r} in the page"
@@ -59,7 +59,7 @@ if __name__ == "__main__":
         sys.exit(test_desk.main(OUT / "mockup.html", sys.argv[2:]))
     if command == "layout":
         import test_layout
-        sys.exit(test_layout.main(OUT / "mockup.html"))
+        sys.exit(test_layout.main(OUT / "mockup.html", sys.argv[2:]))
     if command == "random":
         import test_random
         sys.exit(test_random.main(OUT / "mockup.html", sys.argv[2:]))

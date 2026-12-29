@@ -1,7 +1,7 @@
 # 0019: Desk page gzipped into the firmware, Stop beats an earlier Go
 
-- **Status:** accepted, running on the test board. Moves from the new page
-  not yet tried on a desk.
+- **Status:** accepted, running on the test board. Moves from the page work
+  from an iPhone; Stop on the real desk not yet reported.
 - **Date:** 2026-12-30
 
 ## Context
@@ -16,7 +16,8 @@ with it:
 
 ## Decision
 1. **One HTML file, trimmed and gzipped at build time**
-   (`apps/desk/tools/pack_page.py`), sent as is from flash. Limit 9 KB, checked
+   (`apps/desk/tools/pack_page.py`), sent as is from flash. Limit 10 KB (9 KB until
+   the one-screen layout and loading buttons, 2026-12-30), checked
    by the build. An `ETag` made from the firmware's hash makes a reload cost
    no body (304).
 2. **Numbered commands.** Each page sends a random id `c` and a counter `n`

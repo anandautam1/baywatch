@@ -449,9 +449,9 @@ connected (76.5 cm, not moved), from a Mac on the same Wi-Fi:
 
 | | |
 |---|---|
-| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body |
+| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body. One-screen version: 10,038 B, 188 ms |
 | App image | 1,536,624 B, 22 % of the slot free |
-| Load: 5 clients for 25 s | 349 of 349 requests answered, median 111 ms, 95 % under 314 ms |
+| Load: 5 clients for 25 s | 349 of 349 requests answered, median 111 ms, 95 % under 314 ms; one-screen version 372 of 372, 105 ms, 294 ms |
 | Others wait behind a silent client | 5.7 s (14.9 s before the fix) |
 | Free heap | about 37 KB idle |
 
@@ -462,7 +462,7 @@ pages, one restart per number:
 |---|---|
 | Before the new page | 18.1, 15.3, 16.6 KB |
 | New page, 32 Wi-Fi buffers | **1.8**, 12.4, 18.7 KB (and 4.3 KB in a mixed run) |
-| New page, 12 Wi-Fi buffers | 14.9, 14.7, 10.4, 12.8 KB |
+| New page, 12 Wi-Fi buffers | 14.9, 14.7, 10.4, 12.8 KB; one-screen version 12.7 KB |
 
 The dips vary too much between runs to blame one change. The likely cause is
 Wi-Fi packets piling up while the radio is shared with Bluetooth, so the

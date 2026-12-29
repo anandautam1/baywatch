@@ -16,7 +16,7 @@ also needs Safari's engine: `uvx playwright@1.66.1 install webkit`.
 just ui build    # writes build/, prints the size, fails over the limit
 just ui test     # interaction tests in Chrome and WebKit (about a minute)
 just ui test stop_halfway reverse_mid_move   # only these
-just ui layout   # 20 screen sizes, dark mode, large text
+just ui layout   # 26 screen sizes, dark mode, large text; `layout 750x300` for one
 just ui random   # random presses on a bad network; `random 17` replays seed 17
 just ui shots    # redraws screenshots/
 ```
@@ -50,6 +50,9 @@ The tests run the trimmed page, the same bytes the ESP32 would serve.
 - **Change the pose only while the figure is invisible.**
 - **Draw in depth order.** The target outline goes behind the figure, and
   behind the desktop when the target is lower.
+- **Everything on one screen.** Test phones with Safari's bars showing, not
+  only the full screen size, and sideways.
+- **Show progress on the thing that was pressed**, not in extra text.
 - **One colour, one meaning.** Blue is only "where the desk is going". Dark is
   "where it is". Do not use blue for decoration.
 - **Stop must win.** Commands are numbered, and the hub refuses a move sent

@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 RECORD = """() => { const $ = i => document.getElementById(i), z = e => -parseFloat(e.getAttribute('transform').split(' ')[1]) * 10;
   window.rec = []; (function f() { const g = $('ghost'), vis = g.style.display !== 'none';
     rec.push({ mm: z($('desk')), real: sim.d.h, person: +($('fig').style.opacity || 1), pose: $('chair').getAttribute('transform'),
-      outline: vis ? z(g) : null, dim: +(g.style.opacity || 1), note: $('note').textContent, go: $('go').textContent, target: sim.d.target });
+      outline: vis ? z(g) : null, dim: +(g.style.opacity || 1), note: $('note').textContent, go: $('go').textContent, load: document.querySelector('.load')?.id, fill: +($('fill').style.transform.match(/-?[\\d.]+/) || [-94])[0], target: sim.d.target });
     requestAnimationFrame(f) })() }"""
 
 
@@ -229,6 +229,25 @@ def desk_gone(d):
     assert not d.page.evaluate("document.getElementById('stop').disabled"), "Stop must always work"
 
 
+def pressed_button_is_the_progress(d):
+    d.tap("bstand"); d.wait(0.05); assert d.rec()[-1]["load"] == "bstand", "no feedback on the press"
+    d.wait(14); r = [f for f in d.rec() if f["load"]]
+    assert {f["load"] for f in r} == {"bstand"}
+    assert all(b["fill"] >= a["fill"] - 0.2 for a, b in zip(r, r[1:])), "progress went backwards"
+    half = min(r, key=lambda f: abs(f["mm"] - 910)); near(half["fill"], -47, 3); assert r[-1]["fill"] > -2, r[-1]
+    assert d.rec()[-1]["load"] is None
+    assert not any("left" in f["note"] or "Going" in f["note"] for f in d.rec())
+    d.tap("dn", "dn", "dn", "go"); d.wait(0.2); assert d.rec()[-1]["load"] == "go"; assert d.text("go") == "107.0 cm", d.text("go")
+    d.wait(1); at = len(d.rec()); d.tap("bsit"); d.wait(1)
+    assert {f["load"] for f in d.rec()[at + 1:]} == {"bsit"}, "the old move's button lit up again"
+    d.tap("stop"); d.wait(0.1); assert d.rec()[-1]["load"] is None, "still loading after Stop"
+
+
+def time_at_height_returns_after_a_message(d):
+    d.tap("bstand"); d.wait(3); d.tap("stop"); d.wait(2); assert d.text("note") == "Stopped"
+    d.wait(8); assert d.text("note").startswith("Sitting"), d.text("note")
+
+
 def settings_do_not_move_the_page(d):
     top = "document.getElementById('stop').getBoundingClientRect().top"
     before = d.page.evaluate(top); d.tap("more"); d.wait(1); near(d.page.evaluate(top), before, 0.5)
@@ -272,9 +291,9 @@ def run(job):
 def main(mockup, only=()):
     names = [t.__name__ for t in TESTS if not only or t.__name__ in only]
     url = mockup.resolve().as_uri()
-    jobs = [(e, url, names[i::2]) for e in ("chrome", "webkit") for i in range(2) if names[i::2]]
+    jobs = [(e, url, names[i::4]) for e in ("chrome", "webkit") for i in range(4) if names[i::4]]
     with mp.Pool(min(4, len(jobs))) as pool:
-        results = [r for chunk in pool.imap_unordered(run, jobs) for r in chunk]
+        results = [r for chunk in pool.imap_unordered(run, jobs, chunksize=1) for r in chunk]
     failed = [r for r in results if r[2]]
     for engine, name, why in failed:
         print(f"FAIL {engine:7} {name}: {why}")

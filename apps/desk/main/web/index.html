@@ -2,75 +2,100 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Baywatch Desk</title>
 <style>
 :root{color-scheme:light dark;--wall:light-dark(#d5ece7,#16203c);--floor:light-dark(#fff,#0f162b);--ink:light-dark(#1f2b46,#eef3f5);--line:light-dark(#1f2b46,#0a1022);--room:light-dark(#fffaf0,#30406d);--boards:light-dark(#f6dfbb,#3b4875);--rug:light-dark(#7cc7bc,#2d7a74);--wood:light-dark(#f9d9a8,#e2b981);--metal:light-dark(#f6eee0,#c3cade);--dark:light-dark(#33415f,#1a2443);--pane:light-dark(#fff,#dfe5ef);--sky:light-dark(#bde4f2,#0f1733);--sun:light-dark(#f7cb3f,#f2cf5b);--leaf:light-dark(#3fa294,#43a396);--pot:light-dark(#f3b27c,#d0915f);--skin:light-dark(#f2b88f,#dba179);--aim:light-dark(#2456e6,#a9c0ff);--on:light-dark(#fff,#0f162b);--stop:#cf332c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scrollbar-gutter:stable}html,body{height:100%}
-body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-main{min-height:100%;display:grid;grid-template-rows:auto 1fr}
-#scene{background:var(--wall);position:relative;overflow:hidden;height:max(340px,59svh)}
-header{position:absolute;inset:14px 16px auto;display:flex;justify-content:space-between;gap:12px;z-index:1;white-space:nowrap}
-h1{font-size:16px;margin:0}
-#state::before{content:"";display:inline-block;width:10px;height:10px;border-radius:9px;margin-right:7px;background:var(--stop)}
+html{font-size:clamp(100%,50% + 1vmin,150%)}
+body{margin:0;background:var(--floor);color:var(--ink);font:1rem/1.4 system-ui,sans-serif;
+--spring:.35s cubic-bezier(.42,1.67,.21,.9);--glide:.5s cubic-bezier(.38,1.21,.22,1);
+--l:max(1rem,env(safe-area-inset-left));--r:max(1rem,env(safe-area-inset-right))}
+main{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:minmax(17rem,1fr) auto}
+#scene{background:var(--wall);position:relative;overflow:hidden}
+header{position:absolute;inset:max(.4rem,env(safe-area-inset-top)) .5rem auto var(--l);display:flex;align-items:center;z-index:5;white-space:nowrap}
+h1{font-size:1rem;margin:0 auto 0 0;overflow:hidden;text-overflow:ellipsis;padding-right:.5rem}
+#state{margin-right:.5rem}
+#state::before{content:"";display:inline-block;width:.6rem;height:.6rem;border-radius:9px;margin-right:.45rem;background:var(--stop)}
 #state.ok::before{background:var(--leaf)}
-#num{position:absolute;top:calc(16px + 1.4em);left:0;right:0;text-align:center;z-index:1;pointer-events:none;padding:0 16px}
-#height{font-size:clamp(46px,14vw,68px);font-weight:750;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.off #height{font-size:26px;letter-spacing:0;line-height:1.15}
+#num{position:absolute;top:3.1rem;left:0;right:0;text-align:center;z-index:1;pointer-events:none;padding:0 1rem}
+#height{font-size:clamp(2.9rem,14vw,4.25rem);font-weight:750;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.off #height{font-size:1.6rem;letter-spacing:0;line-height:1.15}
 #note{min-height:1.4em}
-svg{position:absolute;inset:114px 0 0;width:100%;height:calc(100% - 124px);overflow:visible;stroke:var(--line);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#scene>svg{position:absolute;inset:8.4rem 0 2.4rem;width:100%;height:calc(100% - 10.8rem);overflow:visible;stroke:var(--line);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 svg text{stroke:none;font-size:13px;font-weight:650;fill:var(--ink)}
 #hit{stroke:none;cursor:ns-resize;touch-action:none;fill:transparent;outline:0}
 #hit:focus-visible{stroke:var(--aim);stroke-width:2}
 #ghost{fill:var(--aim);fill-opacity:.1;stroke:var(--aim);stroke-width:2.5;stroke-dasharray:6 4}
 .off .f{filter:grayscale(1) contrast(.3) brightness(1.3)}
-.off #hit,.off #ghost{display:none}
+.off #hit,.off #ghost,.off #log{display:none}
 #pair{display:none;fill:var(--aim)}
 .pairing #pair{display:block;animation:p 1s infinite alternate}
 @keyframes p{to{opacity:.25}}
-#panel{padding:16px 16px 0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:560px;margin:auto}
-.row{display:flex;gap:10px}.row>*{flex:1}
-button,input{font:inherit;min-height:50px;border-radius:14px;border:2px solid var(--ink);background:none;color:var(--ink);padding:6px 12px}
-button{font-weight:650;cursor:pointer;touch-action:manipulation}
-button:active{transform:scale(.98)}
+#log{position:absolute;inset:auto var(--r) .7rem var(--l);max-width:34rem;margin:auto;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:.875rem;pointer-events:none}
+#day{display:flex;flex:0 0 100%;height:.8rem;margin-top:.3rem;border-radius:9px;overflow:hidden;border:2px solid var(--ink);background:var(--floor)}
+.s{background:var(--sun)}.t{background:var(--leaf)}
+#log i{display:inline-block;width:.7rem;height:.7rem;border-radius:9px;border:1.5px solid var(--ink);margin-right:.35rem}
+#panel{padding:.75rem var(--r) max(.75rem,env(safe-area-inset-bottom)) var(--l);display:flex;flex-direction:column;gap:.6rem;width:100%;max-width:34rem;margin:auto}
+.row{display:flex;gap:.6rem}.row>*{flex:1}
+button,input{font:inherit;min-height:3rem;border-radius:.9rem;border:2px solid var(--ink);background:none;color:var(--ink);padding:.3rem .7rem}
+button{font-weight:650;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:border-radius var(--spring),flex-grow var(--spring),transform var(--spring)}
+button:active{transform:scale(.97);border-radius:.5rem}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--aim);outline-offset:2px}
-.big{background:var(--ink);color:var(--floor);font-size:19px;min-height:60px;padding:6px 4px}
-.big span{font-weight:400;opacity:.85;margin-left:5px}
-.step{flex:0 0 58px;font-size:24px}
+.big{background:var(--ink);color:var(--floor);font-size:1.2rem;min-height:3.6rem;padding:.3rem .2rem}
+.big span{font-weight:400;opacity:.85}
+.step{flex:0 0 3.6rem;font-size:1.5rem}
 #go{background:var(--aim);border-color:var(--aim);color:var(--on)}
 #go:disabled{background:none;border:2px dashed;color:var(--ink);opacity:.75}
-#bar{position:sticky;top:0;bottom:0;z-index:2;padding:6px 0 14px;background:var(--floor)}
-#stop{width:100%;min-height:64px;font-size:22px;border-color:var(--stop);background:var(--stop);color:#fff}
-.moving #stop{box-shadow:0 0 0 6px #cf332c55}
-#err{position:fixed;inset:12px 12px auto;z-index:3;max-width:480px;margin:auto;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--floor);font-weight:650}#err:empty{display:none}
-#log{min-height:92px;padding:6px 0}#since{font-weight:650}
-#day{display:flex;height:20px;margin:8px 0 6px;border-radius:7px;overflow:hidden;border:2px solid var(--ink)}
-.s{background:var(--sun)}.t{background:var(--leaf)}
-#tot i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid var(--ink);margin:0 6px 0 0;vertical-align:-1px}#tot span{margin-right:12px}
-#more{border:0;padding:0;text-align:left;font-weight:400}
-#more::before{content:"";display:inline-block;width:8px;height:8px;margin:0 12px 2px 3px;border:solid;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .3s}
-#more[aria-expanded=true]::before{transform:rotate(45deg)}
-#set{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:.32s cubic-bezier(.2,.7,.2,1)}
-#more[aria-expanded=true]+#set{grid-template-rows:1fr;opacity:1;visibility:visible}
-#set>div{overflow:hidden;padding:0 4px;margin:0 -4px}#set>div>*{margin:10px 0}
-#found{padding:0;list-style:none}#found button,#scan{width:100%}#found li{margin:8px 0}
-small,.small{font-size:14px}
-@media(min-width:680px),(orientation:landscape) and (max-height:480px){
-main{grid-template:1fr/minmax(0,1.35fr) minmax(300px,1fr)}
-#scene{position:sticky;top:0;height:100vh;height:100dvh}
-#panel{padding:max(28px,18vh) 28px 14px;margin:0 auto}
+.act.load,#go.load{position:relative;isolation:isolate;overflow:hidden;border:2px solid var(--ink);border-radius:1.8rem;background:var(--ink);color:var(--floor);opacity:1}
+.load span{opacity:1}
+@media(min-width:360px){.row>.load{flex-grow:1.2}}
+#fill{position:absolute;inset:0 .5rem 0 0;z-index:-1;background:var(--aim);display:none}
+.load #fill{display:block}
+#fill::after{content:"";position:absolute;left:calc(100% - 1px);top:-24px;bottom:0;width:8px;background:inherit;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='24'%3E%3Cpath d='M0 0h4c5 8-5 16 0 24H0z'/%3E%3C/svg%3E");mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='24'%3E%3Cpath d='M0 0h4c5 8-5 16 0 24H0z'/%3E%3C/svg%3E");animation:w .8s linear infinite}
+@keyframes w{to{transform:translateY(24px)}}
+#bar{position:sticky;bottom:0;z-index:2;background:var(--floor)}
+#stop{width:100%;min-height:3.8rem;font-size:1.35rem;border-color:var(--stop);background:var(--stop);color:#fff}
+.moving #stop{border-radius:1.9rem}
+#err{position:fixed;inset:.75rem .75rem auto;z-index:6;max-width:30rem;margin:auto;padding:.75rem 1rem;border-radius:.9rem;background:var(--ink);color:var(--floor);font-weight:650}#err:empty{display:none}
+#more{border:0;padding:0;flex:0 0 3rem;display:grid;place-items:center}
+#more svg{width:1.5rem;fill:var(--wall);stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+#more[aria-expanded=true]{background:var(--ink)}#more[aria-expanded=true] svg{stroke:var(--floor);fill:var(--ink)}
+#set{position:absolute;top:3.7rem;right:.5rem;max-height:calc(100% - 4.2rem);width:calc(100% - 1rem);max-width:27rem;z-index:4;overflow:auto;padding:.3rem 1rem;border-radius:1.4rem;background:var(--floor);border:2px solid var(--ink);opacity:0;visibility:hidden;transform:translateY(-1.5rem) scale(.96);transform-origin:100% 0;transition:transform var(--glide),opacity .15s,visibility .15s}
+.open #set{opacity:1;visibility:visible;transform:none}
+#set>*{margin:.7rem 0}
+#found{padding:0;list-style:none}#found button,#scan{width:100%}#found li{margin:.5rem 0}
+.small{font-size:.875rem}
+@media(orientation:landscape) and (min-width:500px){
+main{grid-template:minmax(0,1fr)/minmax(0,1.35fr) minmax(17rem,1fr)}
+#scene{height:100vh;height:100dvh;position:sticky;top:0}
+#panel{--l:1rem;padding-block:.75rem}
+header,#log{--r:1rem}
 }
-@media(max-height:360px){#height{font-size:30px}#note{font-size:13px}}
-@media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:481px){
+main{background:var(--wall)}
+#panel{width:calc(100% - 2.5rem);margin:auto 2.5rem auto 0;padding:1.5rem;gap:1rem;border:2px solid var(--ink);border-radius:2.2rem;background:var(--floor)}
+#panel .row{gap:1rem}
+.big{min-height:6rem;font-size:1.5rem}#panel .act:not(.big){min-height:3.8rem}#stop{min-height:5rem;font-size:1.6rem}
+.big.load{border-radius:3rem}.moving #stop{border-radius:2.5rem}
+}
+@media(orientation:landscape) and (min-width:500px) and (max-height:480px){
+h1{display:none}#state{margin-right:auto}
+#num{text-align:left;padding:0 0 0 var(--l);right:60%;top:min(2.9rem,17vh)}
+#height{font-size:min(5.4vw,15vh)}.off #height{font-size:1.2rem}
+#note,#log{font-size:min(.8rem,4vh);line-height:1.25}
+#scene>svg{inset:1.2rem 0 0 36%;width:64%;height:calc(100% - 2rem)}
+#log{right:64%;bottom:.4rem;margin:0}#log span{flex:0 0 100%}
+}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main id="app" class="off">
 <section id="scene">
-<header><h1>Baywatch Desk</h1><span id="state">Connecting</span></header>
+<header><h1>Baywatch Desk</h1><span id="state">Connecting</span><button id="more" aria-label="Settings" aria-expanded="false" aria-controls="set"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button></header>
 <div id="num"><div id="height">Connecting</div><div id="note"></div></div>
 <svg viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet">
 <g id="room"></g><g class="f"><g id="low"></g><g id="tube"></g></g>
@@ -79,20 +104,20 @@ main{grid-template:1fr/minmax(0,1.35fr) minmax(300px,1fr)}
 
 <rect id="hit" x="92" y="140" width="196" height="185" rx="8" tabindex="0" role="slider" aria-label="Target height" aria-orientation="vertical"/>
 </svg>
-</section>
-<section id="panel">
-<div id="err" role="alert"></div>
-<div class="row"><button class="big act" id="bsit">Sit<span id="sit"></span></button><button class="big act" id="bstand">Stand<span id="stand"></span></button></div>
-<div class="row"><button class="step act" id="dn" aria-label="Aim 1 cm lower">−</button><button class="act" id="go">Drag the desk to aim</button><button class="step act" id="up" aria-label="Aim 1 cm higher">+</button></div>
-<div id="bar"><button id="stop">Stop</button></div>
-<div id="log"><div id="since"></div><div id="day" role="img" aria-label="Last 24 hours"></div><div id="tot" class="small"></div></div>
-<button id="more" aria-expanded="false" aria-controls="set">Presets, desk and calibration</button><div id="set"><div>
+<div id="log"><span id="sat"></span><span id="stood"></span><div id="day" role="img" aria-label="Last 24 hours"></div></div>
+<div id="set">
 <div class="row"><button class="act" id="ssit">Save as sit</button><button class="act" id="sstand">Save as stand</button></div>
 <div class="row"><input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="Measured cm" aria-label="Measured height in cm"><button class="act" id="calgo">Calibrate</button></div>
 <button id="scan">Scan for desks</button><ul id="found"></ul>
 <div class="small" id="sys"></div>
 <div class="small">No login: keep this on your home network. The desk's own collision detection stays in charge.</div>
-</div></div>
+</div>
+</section>
+<section id="panel">
+<div id="err" role="alert"></div>
+<div class="row"><button class="big act" id="bsit">Sit <span id="sit"></span><i id="fill"></i></button><button class="big act" id="bstand">Stand <span id="stand"></span></button></div>
+<div class="row"><button class="step act" id="dn" aria-label="Aim 1 cm lower">−</button><button class="act" id="go"><span id="to">Drag to aim</span></button><button class="step act" id="up" aria-label="Aim 1 cm higher">+</button></div>
+<div id="bar"><button id="stop">Stop</button></div>
 </section>
 </main>
 <script>
@@ -104,6 +129,8 @@ const why={reached:'',none:'',already_there:'Already there',user:'Stopped',stall
 let s=null,on=false,at=0,timer,seq=0,misses=0,logAt=-1e9,was=false,calOk=0;
 // Person: aim = chosen but not sent, pend = sent but not confirmed yet, halt = height when Stop was pressed
 let aim=null,pend=null,halt=null,drag=null;
+// Loading button: where it goes, where it started; since = time at this height, acted = last sign of a move
+let load=null,from=0,since='',acted=-1e9;
 // Drawing: desk height and speed on screen, figure opacity and its speed, pose, start of a trip, hand height
 let shown=null,vel=0,then=0,drawn=null,seen=null,sv=0,stand=false,trip=null,grip=0,held=null;
 // Numbered commands: the hub refuses a move sent before our last Stop, whichever arrives first.
@@ -139,8 +166,9 @@ async function poll(){
   if(!j&&s&&++misses<2){timer=setTimeout(poll,200);return} // one lost reply is normal on Wi-Fi: ask again before saying so
   if(j)misses=0;
   s=j;at=performance.now();
-  if(pend&&(!s||!s.connected||s.moving||pend.sent&&at-pend.sent>1500))pend=null;
+  if(pend&&(!s||!s.connected||s.moving&&s.target_mm===pend.mm||pend.sent&&at-pend.sent>1500))pend=null;
   if(!s||!s.moving)halt=null;
+  if(s&&(s.moving||s.speed))acted=at;
   render();
   if(on&&(was&&!s.moving||at-logAt>60000)){logAt=at;log()}
   was=on&&s.moving;
@@ -158,8 +186,11 @@ function render(){
   if(!on){
     shown=aim=drag=pend=halt=null;
     text($('height'),{pairing:'Press the pairing button on the desk',no_desk:'No desk chosen yet',offline:'Can’t reach the hub'}[st]||'Desk disconnected');
-    text($('note'),{no_desk:'Open the settings below and scan',offline:'Trying again every 2 seconds'}[st]||'');
-  }else text($('note'),halt!==null?'Stopping…':s.moving?(s.target_mm>s.height_mm?'▲ Going up to ':'▼ Going down to ')+cm(s.target_mm)+' cm'+(Math.abs(s.speed)>9?', '+Math.ceil(Math.abs((s.target_mm-s.height_mm)/s.speed))+' s left':''):s.speed?'Moved with the desk’s own buttons':why[s.last_stop]??'');
+    text($('note'),{no_desk:'Open settings, top right, and scan',offline:'Trying again every 2 seconds'}[st]||'');
+  }else{ // the picture and the loading button show a move; words are for what they cannot show
+    const w=s.last_stop,old=at-acted>6000&&/^(user|already_there)$/.test(w);
+    text($('note'),halt!==null?'Stopping…':s.moving||pend?'':s.speed?'Moved with the desk’s own buttons':!old&&why[w]||since);
+  }
   if(s){
     text($('sit'),cm(s.presets.sit_mm));text($('stand'),cm(s.presets.stand_mm));
     $('scan').disabled=s.scanning;text($('scan'),s.scanning?'Scanning…':'Scan for desks');
@@ -176,8 +207,12 @@ function aimed(){
     if($('ghost').nextElementSibling!==over)over.before($('ghost'));
     if(aim!==null)$('ghost').style.opacity=1;
   }
+  const to=on?goal():null,b=to===null?null:to===s.presets.sit_mm?$('bsit'):to===s.presets.stand_mm?$('bstand'):aim===null?$('go'):null;
+  if(to!==load){load=to;from=shown??s?.height_mm}
+  for(const x of [$('bsit'),$('bstand'),$('go')]){x.classList.toggle('load',x===b);x.setAttribute('aria-busy',x===b)}
+  if(b&&$('fill').parentNode!==b)b.append($('fill'));
   $('go').disabled=!far;
-  text($('go'),aim===null?'Drag the desk to aim':'Go to '+cm(aim)+' cm');
+  text($('to'),aim!==null?'Go to '+cm(aim)+' cm':b===$('go')?cm(to)+' cm':'Drag to aim');
   if(on){const h=$('hit'),v=g??s.height_mm;put(h,v);
     for(const [k,x] of [['min',s.limits.min_mm],['max',s.limits.max_mm],['now',v]])h.setAttribute('aria-value'+k,x/10);
     h.setAttribute('aria-valuetext',cm(v)+' cm')}
@@ -215,23 +250,24 @@ function frame(now){
     if(held===null||Math.abs(grip-held)>.4){held=grip;person(grip)}
     if(drawn===null||Math.abs(shown-drawn)>.05){drawn=shown;put($('desk'),shown);put($('low'),shown)} // idle page draws nothing
     text($('height'),cm(shown)+' cm');
+    if(load!==null)$('fill').style.transform='translateX('+(94*Math.min(1,Math.max(0,(shown-from)/(load-from||1)))-94).toFixed(1)+'%)'; // real progress, never a guess
   }
   then=now;
   requestAnimationFrame(frame);
 }
 async function move(body,mm){
   const mine=pend={mm,sent:0};
-  aim=halt=null;aimed();
+  aim=halt=null;acted=performance.now();render();
   if(await post('/move',mark(body)))mine.sent=performance.now();else if(pend===mine){pend=null;aimed()}
 }
 async function stop(){
-  if(on&&(pend||s.moving))halt=shown;
+  if(on&&(pend||s.moving)){halt=shown;acted=performance.now()}
   aim=pend=null;
   if(s)render();
   await post('/stop',mark(),'Stop did not reach the hub. Use the desk’s own buttons.');
 }
 const go=()=>{if(!$('go').disabled)move({height_mm:aim},aim)};
-$('more').onclick=()=>$('more').setAttribute('aria-expanded',$('more').getAttribute('aria-expanded')!=='true');
+$('more').onclick=()=>$('more').setAttribute('aria-expanded',$('scene').classList.toggle('open'));
 $('stop').onclick=stop;$('go').onclick=go;
 $('up').onclick=()=>nudge(10);$('dn').onclick=()=>nudge(-10);
 for(const p of ['sit','stand']){
@@ -249,9 +285,10 @@ const dur=m=>(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min';
 async function log(){ // one letter per 10 min, oldest first: s low, t high, - no data
   try{
     const j=await call('/log'),m=Math.floor(j.since_s/60),n=c=>j.slots.split(c).length*10-10;
-    text($('since'),j.low===null?'The day fills in from now on':'At '+(j.low?'sitting':'standing')+' height '+(m?'for '+dur(m):'just now')+(j.low&&m>=45?'. Time to stand?':''));
+    since=j.low===null?'':(j.low?'Sitting ':'Standing ')+(m?dur(m):'')+(j.low&&m>=45?'. Time to stand?':'');
     $('day').innerHTML=(j.slots.match(/s+|t+|[^st]+/g)||[]).map(x=>'<b class="'+(x[0]==='s'?'s':x[0]==='t'?'t':'')+'" style="flex:'+x.length+'"></b>').join('');
-    $('tot').innerHTML='<span><i class="t"></i>Stood '+dur(n('t'))+'</span><span><i class="s"></i>Sat '+dur(n('s'))+'</span>in 24 h';
+    $('sat').innerHTML='<i class="s"></i>Sat '+dur(n('s'));$('stood').innerHTML='<i class="t"></i>Stood '+dur(n('t'));
+    render();
   }catch(e){}
 }
 async function list(){
