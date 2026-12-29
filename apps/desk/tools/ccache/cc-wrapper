@@ -1,0 +1,15 @@
+#!/bin/sh
+# ccache in front of the ESP32 compilers, for both ESP-IDF (CMake) and the
+# Matter SDK (gn), which takes the compiler path from CMake and has no ccache
+# option of its own. `just desk-build` puts this directory first on PATH and
+# the cache in apps/desk/.ccache, so a changed Kconfig value (which rewrites
+# sdkconfig.h, included by nearly every file) only recompiles the files
+# whose preprocessed source actually changed.
+name=$(basename "$0")
+here=$(cd "$(dirname "$0")" && pwd)
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$here" | paste -sd: -)
+export PATH
+if command -v ccache >/dev/null 2>&1; then
+    exec ccache "$name" "$@"
+fi
+exec "$name" "$@"
