@@ -135,6 +135,12 @@ desk-build *presets:
       done
       IFS=$old_ifs
     fi
+    # one build per build directory: two at once corrupt each other's files
+    mkdir -p "$dir"
+    if ! mkdir "$dir/.lock" 2>/dev/null; then
+      echo "another build is using $dir (remove $dir/.lock if none is running)"; exit 1
+    fi
+    trap 'rmdir "$dir/.lock" 2>/dev/null' EXIT INT TERM
     echo "desk build: $dir ($defaults)"
     # HOME (component and pip caches) in the build directory on the host,
     # not in the Docker VM's disk

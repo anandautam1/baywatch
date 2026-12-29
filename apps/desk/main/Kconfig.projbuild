@@ -66,12 +66,6 @@ menu "Baywatch Desk"
             depends on DESK_LED
             default n
 
-        config DESK_LED_PERIOD_MS
-            int "Blink period (ms)"
-            depends on DESK_LED
-            range 200 10000
-            default 1000
-
         config DESK_BOOT_RESET
             bool "Factory reset by holding BOOT (GPIO 0)"
             default y

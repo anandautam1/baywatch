@@ -12,6 +12,14 @@
 #include "sdkconfig.h"
 
 #if CONFIG_DESK_LED
+#include "desk_tune.h" /* LED period: apps/desk/tune.conf */
+#endif
+
+#if CONFIG_DESK_LED
+
+#if !defined(DESK_TUNE_LED_PERIOD_MS) || DESK_TUNE_LED_PERIOD_MS < 200 || DESK_TUNE_LED_PERIOD_MS > 10000
+#error "LED_PERIOD_MS in apps/desk/tune.conf must be 200..10000"
+#endif
 
 static const char *TAG = "led";
 #define MAX_PINS 10
@@ -34,7 +42,7 @@ static void set_all(int on)
 static void led_task(void *arg)
 {
     (void)arg;
-    const TickType_t half = pdMS_TO_TICKS(CONFIG_DESK_LED_PERIOD_MS / 2);
+    const TickType_t half = pdMS_TO_TICKS(DESK_TUNE_LED_PERIOD_MS / 2);
     TickType_t wake = xTaskGetTickCount();
     for (;;) {
         set_all(1);
@@ -64,11 +72,14 @@ esp_err_t led_start(void)
         ESP_LOGW(TAG, "no LED pins in CONFIG_DESK_LED_GPIOS");
         return ESP_ERR_INVALID_ARG;
     }
-    ESP_LOGI(TAG, "heartbeat every %d ms on %d pin(s): %s", CONFIG_DESK_LED_PERIOD_MS, s_count,
+    ESP_LOGI(TAG, "heartbeat every %d ms on %d pin(s): %s", DESK_TUNE_LED_PERIOD_MS, s_count,
              CONFIG_DESK_LED_GPIOS);
     return xTaskCreate(led_task, "led", 2048, NULL, 2, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
+int led_period_ms(void) { return s_count ? DESK_TUNE_LED_PERIOD_MS : 0; }
+
 #else
 esp_err_t led_start(void) { return ESP_OK; }
+int led_period_ms(void) { return 0; }
 #endif

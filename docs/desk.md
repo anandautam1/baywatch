@@ -389,10 +389,37 @@ its path is part of every compile command, so presets do not share cache
 entries: the first build of a preset is a full one, later setting changes
 within it hit the cache.
 
+### Fast tuning (`tune.conf`)
+
+Values meant to be changed often live in `apps/desk/tune.conf`, not in
+Kconfig. A Kconfig value is in `sdkconfig.h`, which nearly every file
+(about 2,500 with the Matter SDK) includes, so changing one makes ninja
+re-run every compile: about 6 min with ccache, 12-14 min without.
+`tune.conf` becomes `build-*/tune/desk_tune.h` in a build step (not at
+configure time), rewritten only when it changes, and only the file that
+uses a value includes it.
+
+| Change | Compiles | Build + Wi-Fi upload |
+|---|---|---|
+| Kconfig value, no cache | ~2,500 | 12-14 min |
+| Kconfig value, ccache | ~2,500 (cache hits) | ~6 min |
+| `tune.conf` value | 2 + link | 103-118 s (measured 2026-12-29) |
+
+Of the fast case, about 30 s is the upload and most of the rest is linking
+the Matter image. Bazel would not change this: it caches by input content,
+and every file that includes a changed header is a new input.
+
+Only one build may use a build directory at a time: `desk-build` takes a
+lock (`build-*/.lock`). Two builds at once corrupt objects ("malformed
+archive"); a build stopped midway can leave a broken object behind, then
+delete that build directory. `/status` → `firmware.sha` (ELF SHA-256,
+changes on every link) and `led_period_ms` tell builds apart; `built` only
+changes when `esp_app_desc.c` is recompiled.
+
 ### Heartbeat LED
 
-Preset `led` (`CONFIG_DESK_LED`): blinks once per `DESK_LED_PERIOD_MS`
-(500 ms in the preset) on every pin in `DESK_LED_GPIOS`. The owner's M5Cam LED pin is not
+Preset `led` (`CONFIG_DESK_LED`): blinks once per `LED_PERIOD_MS`
+(`tune.conf`) on every pin in `DESK_LED_GPIOS`. The owner's M5Cam LED pin is not
 pinned down (decision 0012), so the preset blinks all its free pins (2, 4,
 12, 13, 14, 16, 32, 33). Whether the LED is visibly blinking was not seen
 yet.
