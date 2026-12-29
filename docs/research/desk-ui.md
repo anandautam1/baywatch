@@ -59,12 +59,12 @@ Read on m3.material.io, 2026-12-30:
 The right dial is a 24-hour clock with midnight at the top, sitting and
 standing drawn where they happened. All round shapes come from one formula (a
 circle with *n* bumps), so they cost bytes, not image files. The shapes are
-look-alikes, not Google's outlines. "Reduce motion" turns the motion off.
+look-alikes, not Google's outlines. "Reduce motion" removes spin and bounce only.
 
 ### Smooth on a real board
 The page was smooth in tests and jumpy on the real desk. Drawing was not the
-cause (60 frames a second in Chrome and WebKit). Two others were, found by
-recording `/status` while the desk moved:
+cause (60 frames a second in Chrome and WebKit). Three other things were, two of
+them found by recording `/status` while the desk moved:
 
 1. **The desk overstates its speed.** It reports 62 mm/s and moves 37.7 mm/s
    (28 readings, going down). The page ran ahead and was pulled back at every
@@ -73,6 +73,10 @@ recording `/status` while the desk moved:
 2. **Replies take 37 to 250 ms** (60 requests, median 70), and the page
    treated each reading as brand new. It now dates a reading halfway between
    request and reply, which fits the recording to 1.4 mm.
+3. **"Reduce motion" was on, on the laptop used.** The page then froze the
+   loading shape and turned the smoothing off, so the desk jumped at every
+   reading. The tests had only checked smoothness with the setting off. Loading
+   feedback and the desk's glide now always run.
 
 | On-screen speed, simulated 38 mm/s desk with both effects, 1440×900 | Chrome | WebKit |
 |---|---|---|

@@ -94,7 +94,7 @@ h1{display:none}#state{margin-right:auto}
 .dial{width:min(5rem,8.6vw);height:min(5rem,8.6vw)}.dial b{font-size:min(.9rem,1.55vw)}.dial small{font-size:min(.7rem,1.25vw)}
 #day{right:auto;left:calc(var(--l) + min(5rem,8.6vw))}
 }
-@media(prefers-reduced-motion:reduce){*,::before{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){body{--fast:.2s ease;--glide:.2s ease}#set{transform:none}}
 </style>
 </head>
 <body>
@@ -130,7 +130,7 @@ h1{display:none}#state{margin-right:auto}
 {
 const $=i=>document.getElementById(i),cm=m=>(m/10).toFixed(1),Y=m=>-m/10; // 1 drawing unit = 1 cm, on every axis
 let k=1; // screen pixels per drawing unit
-const still=matchMedia('(prefers-reduced-motion:reduce)');
+const still=matchMedia('(prefers-reduced-motion:reduce)'); // no spin and no bounce; the desk still glides and the shape still morphs
 const why={stalled:'The desk stopped early. Check for anything in the way.',wrong_way:'Stopped: moved the wrong way',no_notify:'Stopped: lost the height reading',timeout:'Stopped: took too long'};
 // Hub: s = last /status, at = when it came, on = desk connected
 let s=null,on=false,at=0,timer,seq=0,misses=0,logAt=-1e9,was=false,calOk=0;
@@ -242,7 +242,7 @@ function frame(now){
       const d=s.target_mm>s.height_mm?1:-1,left=(s.target_mm-e)*d;
       if(left<8){const f=Math.exp((left-8)/8);e=s.target_mm-d*8*f;v*=f}
     }
-    if(shown===null||still.matches){shown=e;vel=0}
+    if(shown===null){shown=e;vel=0}
     else{ // critically damped spring, measured against the moving reading
       const w=halt!==null?8:s.moving?2.5:4.5,o=shown-e,q=(vel-v+w*o)*dt,c=Math.exp(-w*dt),was=shown;
       vel=v+(vel-v-w*q)*c;shown=e+(o+q)*c;
@@ -251,22 +251,22 @@ function frame(now){
     // A move that changes posture: the figure clears, then its new pose turns from
     // see-through to solid as the desk closes in on the target.
     const to_mm=goal(),lo=s.presets.sit_mm,u=((to_mm??shown)-lo)/Math.max(100,s.presets.stand_mm-lo),want=stand?u>.42:u>.58;
-    const pt=still.matches?9:dt,old=seen;
+    const old=seen;
     if(to_mm===null)trip=null;
     if(seen===null){stand=u>.5;seen=1;grip=shown;body()}
     if(want!==stand&&seen<.01){stand=want;held=null;body();if(to_mm===null)grip=shown;else{trip=shown;grip=to_mm}}
     let to=want===stand?1:0;
     if(trip!==null&&to){const v=Math.min(1,Math.max(0,1-(Math.abs(to_mm-shown)-15)/Math.max(1,.45*Math.abs(to_mm-trip)-15)));to=v*v*(3-2*v)}
-    const o2=seen-to,q2=(sv+7*o2)*pt,k2=Math.exp(-7*pt);sv=(sv-7*q2)*k2;seen=to+(o2+q2)*k2;
+    const o2=seen-to,q2=(sv+7*o2)*dt,k2=Math.exp(-7*dt);sv=(sv-7*q2)*k2;seen=to+(o2+q2)*k2;
     if(Math.abs(to-seen)<.004&&Math.abs(sv)<.05){seen=to;sv=0}
-    grip+=((trip===null?shown:to_mm)-grip)*(1-Math.exp(-9*pt));
+    grip+=((trip===null?shown:to_mm)-grip)*(1-Math.exp(-9*dt));
     if(to_mm!==null&&aim===null)$('gl').style.opacity=Math.min(1,Math.max(0,(Math.abs(to_mm-shown)-5)/40)); // dissolves as the desk reaches it
     if(seen!==old)$('man').style.opacity=seen.toFixed(3);
     if(held===null||Math.abs(grip-held)>.4){held=grip;arms(grip)}
     if(drawn===null||Math.abs(shown-drawn)>.05){drawn=shown;lift($('desk'),shown);lift($('low'),shown)} // idle page draws nothing
     text($('height'),cm(shown)+' cm');
-    if(load&&!still.matches)blob(now/650);
-    if(Math.abs(ringTo-ring)>.002){ring=still.matches?ringTo:ring+(ringTo-ring)*(1-Math.exp(-5*dt));session()}
+    if(load)blob(now/650);
+    if(Math.abs(ringTo-ring)>.002){ring+=(ringTo-ring)*(1-Math.exp(-5*dt));session()}
   }
   then=now;
   requestAnimationFrame(frame);
@@ -306,7 +306,7 @@ function blob(x){
   const i=Math.floor(x),t=(x-i)*.65,f=1-Math.exp(-8.5*t)*(Math.cos(11.3*t)+.75*Math.sin(11.3*t)),[n,a]=bumps[i%7],[m,b]=bumps[(i+1)%7];
   let d='';
   for(let j=0;j<72;j++){const t=j/72*T,q=19*((1-f)*(1+a*Math.cos(n*t))/(1+a)+f*(1+b*Math.cos(m*t))/(1+b));d+=(j?'L':'M')+(q*Math.sin(t)).toFixed(1)+' '+(-q*Math.cos(t)).toFixed(1)}
-  const g=$('ind').firstChild;g.setAttribute('d',d+'z');g.setAttribute('transform','rotate('+((x*50.1+(i%4+f)*90)%360).toFixed(1)+')');
+  const g=$('ind').firstChild;g.setAttribute('d',d+'z');g.setAttribute('transform','rotate('+(still.matches?0:(x*50.1+(i%4+f)*90)%360).toFixed(1)+')');
 }
 const dur=m=>m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,0):m+' min';
 const face=(e,rim,rest,label,t)=>{e.querySelector('svg').innerHTML='<path fill="var(--floor)" d="'+rim+'z"/>'+rest;text(e.querySelector('b'),t);e.setAttribute('aria-label',label)};

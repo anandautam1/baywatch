@@ -57,6 +57,8 @@ The tests run the trimmed page, the same bytes the ESP32 would serve.
   board. Even timing hid a visible shake.
 - **Do not trust the desk's speed.** `sim.d.over = 1.64` overstates it like the
   real desk. The page learns the factor.
+- **Test with "Reduce motion" on.** It should remove spin and bounce, not
+  loading feedback or smoothing.
 - **Move layers, do not redraw.** The desk is its own SVG, moved with a CSS
   transform.
 - **One colour, one meaning.** Blue is only "where the desk is going". Dark is

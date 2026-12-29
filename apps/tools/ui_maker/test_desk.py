@@ -260,13 +260,18 @@ def settings_do_not_move_the_page(d):
     assert d.page.evaluate("document.documentElement.scrollWidth") <= 390
 
 
-def reduced_motion(d):
-    d.tap("bstand"); d.wait(14); near(d.mm(), 1100); assert d.pose() == "stand"
+def reduced_motion(d):  # no spin or bounce, but never a frozen shape or a jumping desk
+    d.set("d.jitter = 1; d.over = 1.64"); d.tap("bstand"); d.wait(6); r = d.rec()[-180:]
+    assert len({f["shape"] for f in r}) > 100, "the loading shape is frozen"
+    v = [(b["mm"] - a["mm"]) * 60 for a, b in zip(r, r[1:])]
+    assert max(v) - min(v) < 12, f"speed on screen varies {min(v):.0f} to {max(v):.0f} mm/s"
+    assert d.page.evaluate("document.getElementById('ind').firstChild.getAttribute('transform')") == "rotate(0.0)"
+    d.wait(9); near(d.mm(), 1100); assert d.pose() == "stand"
 
 
 TESTS = [f for n, f in list(globals().items()) if inspect.isfunction(f) and getattr(f, "__module__", "") == __name__
          and f.__code__.co_varnames[:1] == ("d",)]
-JUMPS_ALLOWED = {"offline_and_back", "reduced_motion"}
+JUMPS_ALLOWED = {"offline_and_back"}
 
 
 def run(job):
