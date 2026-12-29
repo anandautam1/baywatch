@@ -367,6 +367,28 @@ took 259-288 s. What is left is ccache preprocessing every file through
 Docker's file sharing. Settings meant to be tweaked often belong on the
 page instead.
 
+**Profiling a build.** `DESK_PROFILE=1 just desk-ota HOST matter` (or
+`desk-build`) reconfigures with CMake's profiler (`tools/profile/cmake`
+wraps `cmake` for the configure call), then `tools/build-trace.py` merges the
+CMake trace, both ninja logs (ESP-IDF + esp_matter, and the Matter SDK's gn
+build) and the outer phases into `build-*/build-trace.json` for
+<https://ui.perfetto.dev>, and prints a summary. Measured 2026-12-29, Matter
+without LED, fresh build directory, cache mostly cold for that directory:
+
+| Phase | Wall |
+|---|---|
+| CMake configure (mostly `idf_build_process`: components, Kconfig) | 33 s |
+| ninja, ESP-IDF + esp_matter: 1,457 steps, 4,410 s CPU at ×5.4 | 821 s |
+| … of which the Matter SDK (gn) step: 1,062 steps, ×5.9 | 376 s |
+| Upload over Wi-Fi | 31 s |
+
+CPU by part: Matter SDK 37 %, rest of ESP-IDF 32 %, esp_matter 17 %, link
+3 %, NimBLE 3 %. Slowest single file: the Matter SDK's
+`cluster-objects.cpp` (104 s). Each preset has its own build directory, and
+its path is part of every compile command, so presets do not share cache
+entries: the first build of a preset is a full one, later setting changes
+within it hit the cache.
+
 ### Heartbeat LED
 
 Preset `led` (`CONFIG_DESK_LED`): blinks once per `DESK_LED_PERIOD_MS`
