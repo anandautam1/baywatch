@@ -23,7 +23,7 @@ replies; the browser does all the drawing.
 
 | Option | Verdict |
 |---|---|
-| **Plain HTML, CSS, SVG and JavaScript** | **Chosen.** 11 KB gzipped with the drawing, no build chain on the ESP32 side, works offline |
+| **Plain HTML, CSS, SVG and JavaScript** | **Chosen.** 12 KB gzipped with the drawing, no build chain on the ESP32 side, works offline |
 | Small framework (Preact, Alpine) | Adds a few KB and a toolchain. The hard parts here are motion and Stop, which a framework does not solve. |
 | React, Tailwind, web fonts, CDN files | Too large, or need internet |
 | HTML built in C for each request | Uses RAM and CPU on the ESP32 for every view, and cannot animate between readings |
@@ -36,7 +36,12 @@ replies; the browser does all the drawing.
 - A drawn room in isometric view, to scale, with a height scale on the wall.
 - **Blue is the new height, dark is the current one.** Before this the two
   shared a colour and were easy to mix up.
-- Aiming (drag, `−`, `+`) never moves the desk. **Go**, **Sit** and **Stand** do.
+- **`−` and `+` work like a car's cruise control.** A tap is 1 cm; quick taps
+  are sent together after 0.4 s. A hold runs through the tens (80, 90, 100)
+  every 0.6 s. The desk follows without **Go**, and letting go keeps the last
+  target. **Stop** ends a hold, and lifting the finger after it does nothing.
+  Arrow keys do the same.
+- Dragging the desk only aims; **Go** sends it.
 - When a move changes posture, the figure fades out, the desk moves alone,
   and the figure returns in the new pose as the desk arrives.
 - **Stop** is always on screen and always enabled.
@@ -81,7 +86,7 @@ them found by recording `/status` while the desk moved:
 | On-screen speed, simulated 38 mm/s desk with both effects, 1440×900 | Chrome | WebKit |
 |---|---|---|
 | Before | 21 to 55 mm/s | 19 to 54 mm/s |
-| After, second move | 34 to 43 mm/s | 31 to 42 mm/s |
+| After, second move | 33 to 43 mm/s | 33 to 45 mm/s |
 
 Also:
 
@@ -109,7 +114,7 @@ Also:
 | 24-hour log and settings below Stop | Moved: they needed scrolling, and Safari's bar covered them |
 
 ## Tests
-27 interaction tests run in both engines, on the trimmed page. They cover
+34 interaction tests run in both engines, on the trimmed page. They cover
 small steps up and down, crossing from sitting to standing in 2 cm steps,
 Stop at every stage, reversing mid-move, a slow hub, lost replies, a blocked
 desk and the desk's own buttons.
@@ -134,6 +139,7 @@ Two more suites, 2026-12-30:
 ## Still to check
 - The one-screen version on a real phone (the first version ran on an iPhone
   and moved the desk, 2026-12-30), and any Android phone
+- Holding `+` and `−` on the real desk
 - A real desk: speed, how far it coasts after Stop, small steps. The desk hub
   counts a target as reached within 5 mm, so steps are 1 cm.
 - Heap while two phones are polling during a move

@@ -41,7 +41,7 @@ svg text{stroke:none;font-size:13px;font-weight:650;fill:var(--ink)}
 #panel{padding:.75rem var(--r) max(.75rem,env(safe-area-inset-bottom)) var(--l);display:flex;flex-direction:column;gap:.6rem;width:100%;max-width:34rem;margin:auto}
 .row{display:flex;gap:.6rem}.row>*{flex:1}
 button,input{font:inherit;min-height:3rem;border-radius:1.5rem;border:0;background:var(--tonal);color:var(--ink);padding:.3rem .5rem}
-button{font-weight:650;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:border-radius var(--fast),flex-grow var(--fast),background-color var(--fade),color var(--fade)}
+button{font-weight:650;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:border-radius var(--fast),flex-grow var(--fast),background-color var(--fade),color var(--fade)}
 button:active{border-radius:.75rem}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--aim);outline-offset:2px}
@@ -53,6 +53,8 @@ button:disabled{opacity:.45;cursor:default}
 #go:disabled{background:none;color:var(--ink);opacity:.8}
 .big[aria-pressed=true],.act.load,#go.load{background:var(--ink);color:var(--floor);border-radius:1rem;opacity:1}
 .load .v>span{opacity:0}
+#go.load .v{padding-left:2.2rem}#go.load .v>span{opacity:1}#go.load #ind{left:.8rem;width:2rem;height:2rem;margin:-1rem}
+@media(max-width:340px){#go.load .v{padding:0}#go.load #ind{display:none}}
 #ind{position:absolute;left:50%;top:50%;width:2.6rem;height:2.6rem;margin:-1.3rem;fill:currentColor;opacity:0}
 .load #ind{opacity:1;animation:in var(--fast)}
 @keyframes in{0%{transform:scale(.2)}}
@@ -122,7 +124,7 @@ h1{display:none}#state{margin-right:auto}
 <section id="panel">
 <div id="err" role="alert"></div>
 <div class="row"><button class="big act" id="bsit">Sit <span class="v"><span id="sit"></span><svg id="ind" viewBox="-24 -24 48 48"><path/></svg></span></button><button class="big act" id="bstand">Stand <span class="v"><span id="stand"></span></span></button></div>
-<div class="row"><button class="step act" id="dn" aria-label="Aim 1 cm lower">−</button><button class="act" id="go"><span class="v"><span id="to">Drag to aim</span></span></button><button class="step act" id="up" aria-label="Aim 1 cm higher">+</button></div>
+<div class="row"><button class="step act" id="dn" aria-label="1 cm lower, hold for 10 cm steps">−</button><button class="act" id="go"><span class="v"><span id="to">Drag to aim</span></span></button><button class="step act" id="up" aria-label="1 cm higher, hold for 10 cm steps">+</button></div>
 <div id="bar"><button id="stop">Stop</button></div>
 </section>
 </main>
@@ -200,7 +202,7 @@ function render(){
   text($('state'),{connected:'Connected',pairing:'Pairing',no_desk:'No desk',offline:'Hub offline',disconnected:'Disconnected'}[st]||'Connecting');
   document.querySelectorAll('.act').forEach(b=>b.disabled=!on);
   if(!on){
-    shown=aim=drag=pend=halt=null;
+    shown=aim=drag=pend=halt=null;release();
     text($('height'),{pairing:'Press the pairing button on the desk',no_desk:'No desk chosen yet',offline:'Can’t reach the hub'}[st]||'Desk disconnected');
   }
   text($('note'),{no_desk:'Open settings, top right, and scan',offline:'Trying again every 2 seconds'}[st]||'');
@@ -224,13 +226,36 @@ function aimed(){
     if(x!=='go')b.setAttribute('aria-pressed',on&&to===null&&Math.abs(s.height_mm-s.presets[x.slice(1)+'_mm'])<6)}
   if(load&&!$(load).contains($('ind')))$(load).querySelector('.v').append($('ind'));
   $('go').disabled=!far;
-  text($('to'),aim!==null?'Go to '+cm(aim)+' cm':load==='go'?cm(to)+' cm':'Drag to aim');
+  text($('to'),aim!==null?'Go to '+cm(aim)+' cm':to!==null&&(cruise||load==='go')?cm(to)+' cm':'Drag to aim');
   if(on){const h=$('hit'),v=g??s.height_mm;h.setAttribute('transform','translate(0 '+Y(v)+')');
     for(const [k,x] of [['min',s.limits.min_mm],['max',s.limits.max_mm],['now',v]])h.setAttribute('aria-value'+k,x/10);
     h.setAttribute('aria-valuetext',cm(v)+' cm')}
 }
 function setAim(m){if(!on)return;aim=Math.min(s.limits.max_mm,Math.max(s.limits.min_mm,m));aimed()}
-const nudge=n=>on&&setAim(Math.round((aim??goal()??s.height_mm)/10)*10+n); // while moving, count from the target
+// − and + work like a car's cruise control: a tap is 1 cm, a hold runs through the tens, and the desk follows.
+let cruise=false,ran=false,hold,soon,sending=false,more=false;
+const base=()=>aim??goal()??s.height_mm; // while moving, count from the target
+async function follow(){ // one request at a time, so the newest target always arrives last
+  clearTimeout(soon);
+  if(!on||aim===null)return;
+  if(sending){more=true;return}
+  if(!pend&&!s.moving&&Math.abs(aim-s.height_mm)<=5){aim=null;return aimed()}
+  sending=true;more=false;
+  await move({height_mm:aim});
+  sending=false;if(more)follow();
+}
+function nudge(n){if(!on)return;cruise=true;setAim(Math.round(base()/10)*10+n);clearTimeout(soon);soon=setTimeout(follow,400)}
+const release=()=>clearTimeout(hold);
+function press(d){
+  clearTimeout(hold);ran=false;
+  hold=setTimeout(function ten(){
+    if(!on)return;
+    const c=base();ran=cruise=true;
+    setAim((d>0?Math.floor((c+6)/100)+1:Math.ceil((c-6)/100)-1)*100);
+    if(Math.abs(aim-c)<6){aim=null;aimed()}else follow(); // at the end of the range
+    hold=setTimeout(ten,600);
+  },450);
+}
 // The hub's readings arrive late and unevenly. The drawing keeps its own speed and
 // is pulled softly towards the reading, so a late one bends the motion, never jerks it.
 function frame(now){
@@ -244,7 +269,7 @@ function frame(now){
     }
     if(shown===null){shown=e;vel=0}
     else{ // critically damped spring, measured against the moving reading
-      const w=halt!==null?8:s.moving?2.5:4.5,o=shown-e,q=(vel-v+w*o)*dt,c=Math.exp(-w*dt),was=shown;
+      const o=shown-e+v*dt,w=halt!==null?8:s.moving&&Math.abs(o)<12?2.5:4.5,q=(vel-v+w*o)*dt,c=Math.exp(-w*dt),was=shown;
       vel=v+(vel-v-w*q)*c;shown=e+(o+q)*c;
       if(s.moving&&halt===null&&(shown-s.target_mm)*(was-s.target_mm)<0){shown=s.target_mm;vel=0} // no overshoot
     }
@@ -271,23 +296,30 @@ function frame(now){
   then=now;
   requestAnimationFrame(frame);
 }
-async function move(body,mm){
+async function move(body){
+  const mm=body.height_mm??s.presets[body.preset+'_mm'];clearTimeout(soon);
   const mine=pend={mm,sent:0};
   aim=halt=null;render();
   if(await post('/move',mark(body)))mine.sent=performance.now();else if(pend===mine){pend=null;aimed()}
 }
 async function stop(){
   if(on&&(pend||s.moving)){halt=shown+vel/8}
+  release();clearTimeout(soon);more=cruise=false;ran=true;
   aim=pend=null;
   if(s)render();
   await post('/stop',mark(),'Stop did not reach the hub. Use the desk’s own buttons.');
 }
-const go=()=>{if(!$('go').disabled)move({height_mm:aim},aim)};
+const go=()=>{if(!$('go').disabled){cruise=false;move({height_mm:aim})}};
 $('more').onclick=()=>$('more').setAttribute('aria-expanded',$('scene').classList.toggle('open'));
 $('stop').onclick=stop;$('go').onclick=go;
-$('up').onclick=()=>nudge(10);$('dn').onclick=()=>nudge(-10);
+for(const [i,d] of [['up',1],['dn',-1]]){
+  const b=$(i);b.onclick=e=>{if(!ran||!e.detail)nudge(10*d)}; // lifting the finger after a hold or a Stop is not a tap
+  b.onpointerdown=e=>{if(on&&!e.button){b.setPointerCapture(e.pointerId);press(d)}};
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;b.oncontextmenu=()=>false;
+}
+addEventListener('blur',release);addEventListener('keyup',release);
 for(const p of ['sit','stand']){
-  $('b'+p).onclick=()=>move({preset:p},s.presets[p+'_mm']);
+  $('b'+p).onclick=()=>{cruise=false;move({preset:p})};
   $('s'+p).onclick=()=>post('/presets',{save:p});
 }
 $('cal').oninput=()=>{calOk=0;text($('calgo'),'Calibrate')};
@@ -335,16 +367,16 @@ async function list(){
 }
 $('scan').onclick=()=>post('/scan',{}).then(()=>setTimeout(list,6500));
 const hit=$('hit');
-hit.onpointerdown=e=>{if(!on)return;hit.setPointerCapture(e.pointerId);drag={y:e.clientY,m:aim??s.height_mm,k:10/hit.getScreenCTM().d}};
+hit.onpointerdown=e=>{if(!on)return;hit.setPointerCapture(e.pointerId);clearTimeout(soon);drag={y:e.clientY,m:aim??s.height_mm,k:10/hit.getScreenCTM().d}};
 hit.onpointermove=e=>{if(drag)setAim(Math.round((drag.m-(e.clientY-drag.y)*drag.k)/5)*5)};
 hit.onpointerup=hit.onpointercancel=()=>drag=null;
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();return stop()}
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,button'))return;
-  const f={ArrowUp:()=>nudge(10),ArrowDown:()=>nudge(-10),s:()=>on&&setAim(s.presets.sit_mm),t:()=>on&&setAim(s.presets.stand_mm),Enter:()=>!e.repeat&&go()}[e.key];
+  const f={ArrowUp:()=>{if(!e.repeat){nudge(10);press(1)}},ArrowDown:()=>{if(!e.repeat){nudge(-10);press(-1)}},s:()=>on&&setAim(s.presets.sit_mm),t:()=>on&&setAim(s.presets.stand_mm),Enter:()=>!e.repeat&&go()}[e.key];
   if(f){e.preventDefault();f()}
 });
-document.addEventListener('visibilitychange',poll);
+document.addEventListener('visibilitychange',()=>{release();poll()});
 // Isometric drawing: x runs right-down along the back wall, y left-down, z up (cm).
 const P=(x,y,z)=>[138+(x-y)*.866,190+(x+y)/2-z].map(n=>+n.toFixed(1)).join(' ');
 const F=(c,n=0)=>'style="fill:color-mix(in srgb,var(--'+c+'),#0b1a3a '+n+'%)"'; // flat colours, no filters: cheap to redraw

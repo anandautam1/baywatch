@@ -19,9 +19,15 @@ def play(d, seed):
     nodes = d.page.evaluate("document.querySelectorAll('*').length")
     stops = 0
     for _ in range(STEPS):
-        what = r.choices(["step", "go", "preset", "key", "stop", "wait", "more", "rough"], [5, 4, 3, 3, 4, 4, 1, 4 * rough])[0]
+        what = r.choices(["step", "hold", "go", "preset", "key", "stop", "wait", "more", "rough"], [5, 4, 4, 3, 3, 4, 4, 1, 4 * rough])[0]
         if what == "step":
             d.tap(*[r.choice(["up", "dn"])] * r.randint(1, 6))
+        elif what == "hold":
+            test_desk.finger(d, r.choice(["up", "dn"])); d.wait(r.uniform(0.1, 3))
+            if r.random() < 0.3:  # Stop while the finger is still down
+                d.key("Escape"); d.wait(1.8); stops += 1
+                assert d.page.evaluate("sim.d.target") is None, "a hold survived Stop"
+            d.page.mouse.up()
         elif what == "go":
             d.tap("go")
         elif what == "preset":

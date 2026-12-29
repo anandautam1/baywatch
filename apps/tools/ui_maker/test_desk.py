@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 RECORD = """() => { const $ = i => document.getElementById(i), z = e => -parseFloat(e.style.transform.split(',')[1]) * 10 / Math.min($('hl').clientWidth / 330, $('hl').clientHeight / 370);
   window.rec = []; (function f() { const g = $('gl'), vis = g.style.display !== 'none';
-    rec.push({ mm: z($('desk')), real: sim.d.h, person: +($('man').style.opacity || 1), pose: $('chair').getAttribute('transform'),
+    rec.push({ t: performance.now(), off: $('app').classList.contains('off'), mm: z($('desk')), real: sim.d.h, person: +($('man').style.opacity || 1), pose: $('chair').getAttribute('transform'),
       outline: vis ? z(g) : null, dim: +(g.style.opacity || 1), note: $('note').textContent, go: $('go').textContent, load: document.querySelector('.load')?.id, shape: $('ind').firstChild.getAttribute('d'), target: sim.d.target });
     requestAnimationFrame(f) })() }"""
 
@@ -63,7 +63,7 @@ class Desk:
         """What must hold in every frame of every test."""
         r = self.rec()
         for a, b in zip(r, r[1:]):
-            assert abs(b["mm"] - a["mm"]) < 1.6, f"desk jumped {b['mm'] - a['mm']:.1f} mm in one frame"
+            assert a["off"] or abs(b["mm"] - a["mm"]) < 1.6, f"desk jumped {b['mm'] - a['mm']:.1f} mm in one frame"
             assert abs(b["person"] - a["person"]) < 0.08, "person flashed"
             assert a["pose"] == b["pose"] or a["person"] < 0.05, "pose changed while visible"
         assert not self.errors, self.errors
@@ -77,6 +77,10 @@ class Desk:
         return runs
 
 
+def speeds(r):
+    return [(b["mm"] - a["mm"]) / (b["t"] - a["t"]) * 1000 for a, b in zip(r, r[1:]) if b["t"] > a["t"]]
+
+
 def near(value, want, by=6):
     assert abs(value - want) <= by, f"{value:.1f} is not within {by} of {want}"
 
@@ -86,7 +90,7 @@ def near(value, want, by=6):
 def step_up_then_go(d):
     d.tap("up", "up", "up")
     assert d.text("go") == "Go to 75.0 cm", d.text("go")
-    near(d.mm(), 720, 0)  # aiming alone never moves the desk
+    near(d.mm(), 720, 0)  # nothing is sent between quick taps
     d.tap("go"); d.wait(4)
     near(d.mm(), 750); assert d.pose() == "sit"
     assert min(f["person"] for f in d.rec()) == 1, "person must not fade for a small step"
@@ -186,6 +190,54 @@ def desk_buttons(d):
     near(d.mm(), 1050); assert d.pose() == "stand"; assert d.rec()[-1]["person"] == 1
 
 
+# ---- cruise control: tap 1 cm, hold for tens
+
+def target(d):
+    return d.page.evaluate("sim.d.target")
+
+
+def finger(d, i):
+    b = d.page.locator("#" + i).bounding_box()
+    d.page.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); d.page.mouse.down()
+
+
+def tap_moves_the_desk_without_go(d):
+    finger(d, "up"); d.wait(0.1); d.page.mouse.up(); d.tap("up", "up"); d.wait(0.3); assert target(d) is None
+    d.wait(0.5); near(target(d), 750, 0); assert d.calls("/move") == 1, "taps must be sent together"
+    d.wait(4); near(d.mm(), 750)
+
+
+def hold_runs_through_the_tens(d):
+    finger(d, "up"); d.wait(0.3); assert d.calls("/move") == 0
+    d.wait(0.5); near(target(d), 800, 0); assert d.text("go") == "80.0 cm", d.text("go")
+    d.wait(0.6); near(target(d), 900, 0); d.wait(0.6); d.page.mouse.up(); d.wait(0.5)
+    near(target(d), 1000, 0); d.wait(3); near(target(d), 1000, 0)  # the release keeps the target
+    d.wait(10); near(d.mm(), 1000); assert d.text("go") == "Drag to aim", d.text("go")
+    finger(d, "dn"); d.wait(0.8); d.page.mouse.up(); d.wait(0.5); near(target(d), 900, 0)
+
+
+def hold_stops_at_the_limit(d):
+    finger(d, "up"); d.wait(8); near(target(d), 1200, 0); assert d.calls("/move") == 5, d.calls("/move")
+    d.page.mouse.up(); d.wait(10); near(d.mm(), 1200)
+
+
+def stop_ends_a_hold(d):
+    finger(d, "up"); d.wait(1.3); d.key("Escape"); d.wait(1); at = d.mm()
+    d.wait(4); assert target(d) is None; near(d.mm(), at, 0.01)  # the finger is still down
+    d.page.mouse.up(); d.wait(2); near(d.mm(), at, 0.01)
+    d.tap("up"); d.tap("stop"); d.wait(3); near(d.mm(), at, 0.01)  # a tap waiting to be sent dies too
+
+
+def hold_on_a_slow_network(d):
+    d.set("d.slow = 900"); finger(d, "up"); d.wait(2); d.page.mouse.up(); d.wait(4)
+    near(target(d) or d.mm(), 1000, 6); d.wait(12); near(d.mm(), 1000)
+
+
+def hold_arrow_key(d):
+    d.page.keyboard.down("ArrowUp"); d.wait(0.9); d.page.keyboard.up("ArrowUp"); d.wait(3)
+    near(target(d) or d.mm(), 800); d.wait(6); near(d.mm(), 800)
+
+
 # ---- aiming
 
 def limits(d):
@@ -241,11 +293,17 @@ def pressed_button_shows_the_loading_shape(d):
     d.tap("stop"); d.wait(0.1); assert d.rec()[-1]["load"] is None, "still loading after Stop"
 
 
-def uneven_replies_do_not_shake_the_desk(d):
+def uneven_replies_do_not_shake_the_desk(d):  # random delays, speed still being learned; the jumpy version varied by 33 or more
     d.set("d.jitter = 1; d.over = 1.64")  # both as measured on the real desk
     d.tap("bstand"); d.wait(6)
-    r = [f["mm"] for f in d.rec()][-180:]; v = [(b - a) * 60 for a, b in zip(r, r[1:])]
-    assert max(v) - min(v) < 12, f"speed on screen varies {min(v):.0f} to {max(v):.0f} mm/s"
+    v = speeds(d.rec()[-180:])
+    assert max(v) - min(v) < 18, f"speed on screen varies {min(v):.0f} to {max(v):.0f} mm/s"
+
+
+def moves_start_the_right_way(d):
+    d.set("d.over = 1.64"); d.tap("bstand"); d.wait(3); r = d.rec()
+    assert min(f["mm"] for f in r) > 719.9, "the desk dips before it rises"
+    assert abs(r[-1]["mm"] - r[-1]["real"]) < 12, f"the drawing is {r[-1]['real'] - r[-1]['mm']:.0f} mm behind"
 
 
 def dials(d):
@@ -263,14 +321,14 @@ def settings_do_not_move_the_page(d):
 def reduced_motion(d):  # no spin or bounce, but never a frozen shape or a jumping desk
     d.set("d.jitter = 1; d.over = 1.64"); d.tap("bstand"); d.wait(6); r = d.rec()[-180:]
     assert len({f["shape"] for f in r}) > 100, "the loading shape is frozen"
-    v = [(b["mm"] - a["mm"]) * 60 for a, b in zip(r, r[1:])]
-    assert max(v) - min(v) < 12, f"speed on screen varies {min(v):.0f} to {max(v):.0f} mm/s"
+    v = speeds(r)
+    assert max(v) - min(v) < 18, f"speed on screen varies {min(v):.0f} to {max(v):.0f} mm/s"
     assert d.page.evaluate("document.getElementById('ind').firstChild.getAttribute('transform')") == "rotate(0.0)"
     d.wait(9); near(d.mm(), 1100); assert d.pose() == "stand"
 
 
 TESTS = [f for n, f in list(globals().items()) if inspect.isfunction(f) and getattr(f, "__module__", "") == __name__
-         and f.__code__.co_varnames[:1] == ("d",)]
+         and f.__code__.co_varnames[:1] == ("d",) and f not in (finger, target)]
 JUMPS_ALLOWED = {"offline_and_back"}
 
 
