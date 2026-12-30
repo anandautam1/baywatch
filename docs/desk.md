@@ -70,6 +70,8 @@ All in `apps/desk/main/Kconfig.projbuild` (menu **Baywatch Desk**):
 | `DESK_MATTER` | n | n | y | Matter over Wi-Fi |
 | `DESK_MATTER_CM_AS_LUX` | | | n | Extra Light Sensor endpoint with cm as fake lux |
 | `DESK_BOOT_RESET` | y | y | y | Hold BOOT for a factory reset |
+| `DESK_OTA` | y | y | y | Updates over Wi-Fi (`POST /update`, needs a password) |
+| `DESK_LED` | n | n | n | Heartbeat LED, preset `led` |
 
 Presets combine: `just desk-build matter oled`.
 
@@ -304,6 +306,123 @@ features.
   unchanged.
 - CI builds it in a separate job (`desk-matter`) that is **not** part of
   CI OK: the image is close to what a hosted runner has free.
+
+## Updates over Wi-Fi
+
+`CONFIG_DESK_OTA` (on in every preset). Set a password of 8+ characters in
+`sdkconfig.local` (`CONFIG_DESK_OTA_PASSWORD`, git-ignored), flash once by
+USB, then update from the laptop:
+
+```bash
+just desk-ota baywatch-desk.local matter led   # same presets as desk-build
+```
+
+It builds, then sends `build-*/baywatch-desk.bin` as
+`POST /update` (`application/octet-stream`, password in the
+`X-OTA-Password` header, read from a temporary file in the build directory,
+never on the command line). If macOS Local Network privacy blocks the
+terminal, it retries from a Docker container.
+
+- The image streams in 4 KB chunks into the app slot that is **not**
+  running; `esp_ota_end` checks it (header, chip, SHA-256) before the boot
+  slot is switched. A cut-off upload or bad image leaves the old firmware
+  running.
+- **Rollback**: the bootloader (`BOOTLOADER_APP_ROLLBACK_ENABLE`) boots the
+  new image once. It confirms itself once Wi-Fi has been up for 5 s; if
+  that does not happen within 90 s it marks itself invalid and the board
+  goes back to the previous firmware.
+- **Desk safety**: the desk is stopped first; an update is refused while it
+  is moving (409), and `desk_move_mm` refuses moves while an upload runs
+  (the web server is busy with it, so the page's STOP could not get
+  through). Matter StopMotion still works.
+- Wrong or missing password: 401 after a 1 s delay. No password set: 403.
+- `/status` → `firmware`: version, build time, running slot (`ota_0` /
+  `ota_1`), LED on or off.
+
+Both builds share one partition table, so an update can switch between
+lite and Matter. Rollback needs the bootloader built with it, so boards
+flashed before this change need one USB flash.
+
+**Verified 2026-12-29** on the test board: USB flash of `matter` (slot
+`ota_0`), then `just desk-ota baywatch-desk.local matter led` from the
+laptop: 1.5 MB uploaded straight from the terminal, rebooted into `ota_1`
+with the LED on, still there after the 90 s rollback window (confirmed),
+free heap 38,004 B, lowest 22,848 B during the update. Wrong password: 401,
+firmware unchanged. A second update (LED period 1 s → 0.5 s) went into
+`ota_0` and was still running 16 min later. `desk-build` now regenerates
+the build's `sdkconfig` when a defaults or preset file is newer (ESP-IDF
+otherwise keeps the old values). On 2026-12-29 two more updates in a row
+(LED 500 → 400 → 500 ms), each built and sent with `just desk-ota`:
+`ota_1` then `ota_0`, new build time each time, both still running after
+the 90 s rollback window. Not tried yet: a cut-off upload and a forced
+rollback.
+
+**Build time.** A changed setting rewrites `sdkconfig.h`, which nearly
+every file includes, so a Matter build recompiled everything: about 12 min.
+`desk-build` now runs the compilers through ccache (`apps/desk/tools/ccache`,
+a wrapper named like the ESP32 compiler, so the Matter SDK's own gn build
+uses it too; cache in `apps/desk/.ccache`). Measured: a real setting change
+(LED period) rebuilt in 347 s with 99.7 % cache hits, and build + upload
+took 259-288 s. What is left is ccache preprocessing every file through
+Docker's file sharing. Settings meant to be tweaked often belong on the
+page instead.
+
+**Profiling a build.** `DESK_PROFILE=1 just desk-ota HOST matter` (or
+`desk-build`) reconfigures with CMake's profiler (`tools/profile/cmake`
+wraps `cmake` for the configure call), then `tools/build-trace.py` merges the
+CMake trace, both ninja logs (ESP-IDF + esp_matter, and the Matter SDK's gn
+build) and the outer phases into `build-*/build-trace.json` for
+<https://ui.perfetto.dev>, and prints a summary. Measured 2026-12-29, Matter
+without LED, fresh build directory, cache mostly cold for that directory:
+
+| Phase | Wall |
+|---|---|
+| CMake configure (mostly `idf_build_process`: components, Kconfig) | 33 s |
+| ninja, ESP-IDF + esp_matter: 1,457 steps, 4,410 s CPU at ×5.4 | 821 s |
+| … of which the Matter SDK (gn) step: 1,062 steps, ×5.9 | 376 s |
+| Upload over Wi-Fi | 31 s |
+
+CPU by part: Matter SDK 37 %, rest of ESP-IDF 32 %, esp_matter 17 %, link
+3 %, NimBLE 3 %. Slowest single file: the Matter SDK's
+`cluster-objects.cpp` (104 s). Each preset has its own build directory, and
+its path is part of every compile command, so presets do not share cache
+entries: the first build of a preset is a full one, later setting changes
+within it hit the cache.
+
+### Fast tuning (`tune.conf`)
+
+Values meant to be changed often live in `apps/desk/tune.conf`, not in
+Kconfig. A Kconfig value is in `sdkconfig.h`, which nearly every file
+(about 2,500 with the Matter SDK) includes, so changing one makes ninja
+re-run every compile: about 6 min with ccache, 12-14 min without.
+`tune.conf` becomes `build-*/tune/desk_tune.h` in a build step (not at
+configure time), rewritten only when it changes, and only the file that
+uses a value includes it.
+
+| Change | Compiles | Build + Wi-Fi upload |
+|---|---|---|
+| Kconfig value, no cache | ~2,500 | 12-14 min |
+| Kconfig value, ccache | ~2,500 (cache hits) | ~6 min |
+| `tune.conf` value | 2 + link | 103-118 s (measured 2026-12-29) |
+
+Of the fast case, about 30 s is the upload and most of the rest is linking
+the Matter image. Bazel would not change this: it caches by input content,
+and every file that includes a changed header is a new input.
+
+Only one build may use a build directory at a time: `desk-build` takes a
+lock (`build-*/.lock`). Two builds at once corrupt objects ("malformed
+archive"); a build stopped midway can leave a broken object behind, then
+delete that build directory. `/status` → `firmware.sha` (ELF SHA-256,
+changes on every link) and `led_period_ms` tell builds apart; `built` only
+changes when `esp_app_desc.c` is recompiled.
+
+### Heartbeat LED
+
+Preset `led` (`CONFIG_DESK_LED`): blinks once per `LED_PERIOD_MS`
+(`tune.conf`) on every pin in `DESK_LED_GPIOS`. The owner's M5Cam LED pin is not
+pinned down (decision 0012), so the preset blinks all its free pins (2, 4,
+12, 13, 14, 16, 32, 33). Whether the LED is visibly blinking was not seen
+yet.
 
 ## Resources (lite preset)
 

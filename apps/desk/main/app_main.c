@@ -15,7 +15,9 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "led.h"
 #include "matter.h"
+#include "ota.h"
 #include "nvs_flash.h"
 #include "sdkconfig.h"
 #include "web.h"
@@ -47,6 +49,14 @@ void app_main(void)
 #endif
 #if CONFIG_DESK_WEB
     ESP_ERROR_CHECK(web_start());
+#endif
+#if CONFIG_DESK_OTA
+    ota_confirm_when_online();
+#endif
+#if CONFIG_DESK_LED
+    if (led_start() != ESP_OK) {
+        ESP_LOGW(TAG, "LED unavailable");
+    }
 #endif
     if (display_start() != ESP_OK) {
         ESP_LOGW(TAG, "display unavailable: everything else still works");

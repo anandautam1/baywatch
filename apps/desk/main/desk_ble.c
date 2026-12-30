@@ -11,6 +11,7 @@
  * Protocol and setup order follow krzmaz/LinakDeskEsp32Controller and
  * rhyst/linak-controller (both MIT). Our own code.
  */
+#include "ota.h"
 #include "desk.h"
 
 #include <stdio.h>
@@ -1024,6 +1025,12 @@ int desk_found(desk_found_t *out, int max)
 
 bool desk_move_mm(int32_t mm, const char *who)
 {
+#if CONFIG_DESK_OTA
+    if (ota_busy()) {
+        ESP_LOGW(TAG, "move refused: firmware update in progress");
+        return false;
+    }
+#endif
     lock();
     const bool ready = s_view.link == DESK_LINK_READY && s_view.have_height;
     if (ready) {

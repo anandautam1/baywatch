@@ -36,6 +36,36 @@ menu "Baywatch Desk"
                 Matter has no height-in-cm type, so 72 cm is reported as
                 72 lux. The unit is fake: apps will say "lux".
 
+        config DESK_OTA
+            bool "Firmware updates over Wi-Fi (POST /update)"
+            default y
+            help
+                Needs CONFIG_DESK_OTA_PASSWORD (8+ characters, in
+                sdkconfig.local); without it /update answers 403.
+                `just desk-ota HOST [presets]` builds and uploads.
+
+        config DESK_OTA_PASSWORD
+            string "Update password (keep it in sdkconfig.local)"
+            depends on DESK_OTA
+            default ""
+
+        config DESK_LED
+            bool "Heartbeat LED (blinks to show the firmware is alive)"
+            default n
+
+        config DESK_LED_GPIOS
+            string "LED GPIOs, comma separated"
+            depends on DESK_LED
+            default "2"
+            help
+                Several pins blink together, for boards where the LED pin
+                is not known (presets/led.conf lists the M5Cam's free pins).
+
+        config DESK_LED_ACTIVE_LOW
+            bool "LED is on when the pin is low"
+            depends on DESK_LED
+            default n
+
         config DESK_BOOT_RESET
             bool "Factory reset by holding BOOT (GPIO 0)"
             default y

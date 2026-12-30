@@ -15,3 +15,4 @@ apps/desk/sdkconfig
 apps/desk/sdkconfig.old
 apps/desk/sdkconfig.local
 apps/desk/managed_components/
+apps/desk/.ccache/
