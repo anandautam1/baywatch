@@ -27,15 +27,21 @@ Stick an **M5Stack M5Cam** on the garage wall, power it over USB, and you get:
 - 📸 **Snapshots** with one click, and **flip/mirror** for however you mounted it
 - 🔌 **No cloud, no app, no account.** It stays on your network.
 
-```
-          ┌──────────────── garage ────────────────┐
-          │  📹 M5Cam                               │
-          │    ╲                                    │      📱 💻
-          │     ╲   👀                              │  ◀──── Wi-Fi ────▶ http://baywatch.local
-          │      ╲                                  │
-          │   ▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚   │
-          │      🚗              🛠️     🧹          │
-          └──────────────── bay door ──────────────┘
+```mermaid
+flowchart LR
+    subgraph garage["🏠 garage"]
+        direction TB
+        cam["📹 M5Cam"]
+        bay["🚧 the bay 🚧<br/>🚗 🛠️ 🧹 🐈"]
+        cam -. "👀 watching" .-> bay
+    end
+    viewer["📱 💻<br/>http://baywatch.local"]
+    garage <== "🛜 Wi-Fi" ==> viewer
+
+    classDef hazard fill:#ffcc00,stroke:#2b2f33,stroke-width:2px,color:#2b2f33
+    classDef dark fill:#2b2f33,stroke:#ffcc00,stroke-width:2px,color:#ffffff
+    class bay hazard
+    class cam,viewer dark
 ```
 
 ---
