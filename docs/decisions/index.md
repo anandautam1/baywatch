@@ -22,6 +22,8 @@ alternatives, and the evidence. Newest last. Format: {doc}`../contributing-docs`
 | 0015 | {doc}`0015-sysml-v2-model` | accepted |
 | 0016 | {doc}`0016-led-fast-trigger` | accepted |
 | 0017 | {doc}`0017-lifx-lan-control` | accepted |
+| 0018 | {doc}`0018-desk-hub-on-a-separate-esp32` | accepted, desk moves not yet tried |
+| 0019 | {doc}`0019-desk-page-gzipped-numbered-commands` | accepted, moves from the new page not yet tried |
 
 ```{toctree}
 :hidden:

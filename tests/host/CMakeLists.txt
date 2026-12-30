@@ -21,16 +21,25 @@ add_executable(host_tests
     test_motion.cpp
     test_pinmaps.cpp
     test_lifx.cpp
+    test_linak.cpp
+    test_linak_day.cpp
+    test_linak_guard.cpp
     ${ROOT}/components/lifx/lifx.c
     ${ROOT}/components/lifx/lifx_lights.c
+    ${ROOT}/components/linak/linak.c
+    ${ROOT}/components/linak/linak_move.c
+    ${ROOT}/components/linak/linak_day.c
+    ${ROOT}/components/linak/linak_guard.c
     ${ROOT}/components/motion/motion.c
     ${ROOT}/components/m5cam_board/m5cam_board.c)
 target_include_directories(host_tests PRIVATE
     ${ROOT}/components/lifx/include
+    ${ROOT}/components/linak/include
     ${ROOT}/components/motion/include
     ${ROOT}/components/m5cam_board/include)
 target_compile_options(host_tests PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(host_tests PRIVATE GTest::gtest_main)
+# libm: linak_cm_to_lux_measured() uses log10 (needed explicitly with GCC on Linux)
+target_link_libraries(host_tests PRIVATE GTest::gtest_main m)
 
 enable_testing()
 include(GoogleTest)

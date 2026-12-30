@@ -1,0 +1,7 @@
+# Copy to apps/desk/sdkconfig.local (git-ignored) to join your Wi-Fi instead
+# of starting the BAYWATCH-DESK-XXXX access point. Then: just desk-clean
+CONFIG_DESK_STA_SSID="your-wifi"
+CONFIG_DESK_STA_PASSWORD="your-password"
+# Updates over Wi-Fi (just desk-ota HOST): 8+ characters, sent in the
+# X-OTA-Password header. Without it /update answers 403.
+CONFIG_DESK_OTA_PASSWORD="change-me-long-random"

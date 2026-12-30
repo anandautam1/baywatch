@@ -8,7 +8,7 @@ drawn from it by the official SysML v2 Pilot Implementation, so the
 pictures cannot drift from the model. Why SysML v2 and this renderer:
 {doc}`decisions/0015-sysml-v2-model`.
 
-The model has six packages:
+The model has seven packages:
 
 | Package | What it holds |
 |---|---|
@@ -16,6 +16,7 @@ The model has six packages:
 | `Hardware` | ESP32, OV2640, status LED, USB-UART bridge, the M5Cam that contains them, charger, router, phone |
 | `Garage` | The bay, car, door, opener, and `TypicalGarage`: how everything is installed and connected |
 | `Software` | Firmware parts, the motion detector state machine, the per-frame action flow |
+| `Desk` | Baywatch Desk: the Linak desk, the hub, its firmware and the move state machine ({doc}`desk`) |
 | `Requirements` | What the system shall do, with `satisfy` links to the parts that do it |
 | `PlannedDoorControl` | Not built: garage door control on a separate board ({doc}`decisions/0013-garage-control-on-a-separate-board`) |
 
@@ -93,6 +94,35 @@ back to *calm*. Flipping the image starts the warm-up again. See
 
 The requirements and their definitions. The `satisfy` links to parts are in
 the model source below.
+```
+
+## Baywatch Desk
+
+A second ESP32 near the desk holds the only Bluetooth LE connection to a
+Linak desk and shares it with the phones on the Wi-Fi ({doc}`desk`).
+
+```{figure} model/svg/desk-hub.svg
+:alt: Interconnection view of HomeOffice
+:target: _images/desk-hub.svg
+
+The hub between the desk (BLE) and the home Wi-Fi.
+```
+
+Inside its firmware, the page and Matter only post to the mailbox; one task
+owns the BLE connection.
+
+```{figure} model/svg/desk-firmware.svg
+:alt: Interconnection view of DeskFirmware
+:target: _images/desk-firmware.svg
+
+Desk firmware parts.
+```
+
+```{figure} model/svg/desk-move.svg
+:alt: State view of DeskMove
+:target: _images/desk-move.svg
+
+One move: every way it ends. Nothing resumes a move after the link is lost.
 ```
 
 ## Planned: door control

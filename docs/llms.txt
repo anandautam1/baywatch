@@ -18,6 +18,7 @@
 - [Hardware](hardware.html): measured board facts, pin maps, free GPIOs, LED
 - [Motion detection](motion.html): algorithm, byte-order lesson, tests
 - [LIFX lights](lights.html): LAN discovery/control of LIFX bulbs from the ESP32, movement routine
+- [Baywatch Desk](desk.html): second firmware (apps/desk) for a classic ESP32 that holds the BLE link to a Linak standing desk; web page, presets, move safety, Matter (Window Covering)
 - [Web API](web-api.html): endpoints and /status JSON
 - [Configuration](configuration.html): Kconfig options, sdkconfig.local, NVS keys
 - [Software factory](software-factory.html): CI jobs, branch protection, PR flow
@@ -26,6 +27,7 @@
 - [Resolution](research/resolution.html): QVGA/VGA/SVGA measured without PSRAM
 - [Matter vs HomeKit garage control](research/matter-homekit-garage.html)
 - [Software updates over Wi-Fi (OTA)](research/ota-over-wifi.html): flash fits two 1.9 MB slots; push upload fits RAM, HTTPS pull is tight
+- [Desk hub web page](research/desk-ui.html): plain HTML against frameworks and C, the design, what was tried, tests (simulated desk)
 
 ## Rules for contributors (human or AI)
 - Every decision, measurement or study goes into docs/ ([how](contributing-docs.html))

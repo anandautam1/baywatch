@@ -22,6 +22,7 @@ resources
 system-model
 motion
 lights
+desk
 web-api
 configuration
 software-factory
@@ -42,6 +43,7 @@ decisions/index
 research/resolution
 research/matter-homekit-garage
 research/ota-over-wifi
+research/desk-ui
 ```
 
 ```{toctree}
