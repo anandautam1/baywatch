@@ -10,6 +10,7 @@
 - [x] **Baywatch Desk** milestone 1: Linak desk hub on a second ESP32, BLE + web page ({doc}`desk`); boots and serves the page on hardware, desk moves not yet tried
 - [x] **Baywatch Desk** milestone 2: Matter over Wi-Fi (Window Covering), see {doc}`desk`; builds, boots and advertises on hardware, commissioning not yet tried
 - [x] **Baywatch Desk updates over Wi-Fi**: `just desk-ota`, password, rollback ({doc}`desk`); verified on hardware
+- [x] **Baywatch Desk page**: drawn room, 24-hour log, one screen, 12 KB ({doc}`research/desk-ui`); moves the desk from a phone, Stop on the real desk not yet reported
 - [ ] **Updates over Wi-Fi (OTA)** for the camera: two-slot partition table, password-protected
       `POST /update`, rollback; see {doc}`research/ota-over-wifi`
 - [ ] **Door state**: magnetic reed switch, open/closed on the page

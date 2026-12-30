@@ -22,10 +22,14 @@ add_executable(host_tests
     test_pinmaps.cpp
     test_lifx.cpp
     test_linak.cpp
+    test_linak_day.cpp
+    test_linak_guard.cpp
     ${ROOT}/components/lifx/lifx.c
     ${ROOT}/components/lifx/lifx_lights.c
     ${ROOT}/components/linak/linak.c
     ${ROOT}/components/linak/linak_move.c
+    ${ROOT}/components/linak/linak_day.c
+    ${ROOT}/components/linak/linak_guard.c
     ${ROOT}/components/motion/motion.c
     ${ROOT}/components/m5cam_board/m5cam_board.c)
 target_include_directories(host_tests PRIVATE

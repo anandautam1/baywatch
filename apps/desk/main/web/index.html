@@ -2,180 +2,451 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>Baywatch Desk</title>
 <style>
-  :root { color-scheme: light dark; --bg:#f4f4f2; --fg:#1b1b1b; --card:#fff; --mute:#777;
-          --accent:#2463eb; --stop:#d22; --ok:#1a8a3a; --warn:#b26b00; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#141414; --fg:#eee; --card:#1f1f1f; --mute:#999; --accent:#6a9bff; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.4 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--fg); }
-  main { max-width:480px; margin:0 auto; padding:16px; }
-  h1 { font-size:1.1rem; margin:0 0 12px; display:flex; justify-content:space-between; align-items:center; }
-  .pill { font-size:.8rem; padding:2px 10px; border-radius:99px; background:var(--mute); color:#fff; }
-  .pill.ok { background:var(--ok); } .pill.warn { background:var(--warn); }
-  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:12px; }
-  #height { font-size:5rem; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; line-height:1.1; }
-  #height small { font-size:1.6rem; font-weight:400; color:var(--mute); }
-  #moving { text-align:center; min-height:1.5em; color:var(--mute); }
-  #moving.on { color:var(--accent); font-weight:600; }
-  .off #height { color:var(--mute); font-size:2rem; padding:1.5rem 0; }
-  button { font:inherit; border:0; border-radius:12px; padding:14px; background:var(--accent); color:#fff; width:100%; cursor:pointer; }
-  button:disabled { opacity:.4; }
-  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); padding:8px; }
-  #stop { background:var(--stop); font-size:1.6rem; font-weight:700; padding:22px; margin-bottom:12px; }
-  .row { display:flex; gap:8px; margin-bottom:8px; }
-  .row > * { flex:1; }
-  input { font:inherit; padding:12px; border-radius:12px; border:1px solid var(--mute); background:transparent; color:inherit; width:100%; }
-  .muted { color:var(--mute); font-size:.85rem; }
-  #err { color:var(--stop); font-size:.9rem; min-height:1.2em; }
-  ul { list-style:none; padding:0; margin:8px 0 0; } li { margin:6px 0; }
-  details summary { cursor:pointer; color:var(--mute); }
+:root{color-scheme:light dark;--wall:light-dark(#d5ece7,#16203c);--floor:light-dark(#fff,#0f162b);--ink:light-dark(#1f2b46,#eef3f5);--line:light-dark(#1f2b46,#0a1022);--room:light-dark(#fffaf0,#30406d);--boards:light-dark(#f6dfbb,#3b4875);--rug:light-dark(#7cc7bc,#2d7a74);--wood:light-dark(#f9d9a8,#e2b981);--metal:light-dark(#f6eee0,#c3cade);--dark:light-dark(#33415f,#1a2443);--pane:light-dark(#fff,#dfe5ef);--sky:light-dark(#bde4f2,#0f1733);--sun:light-dark(#f7cb3f,#f2cf5b);--leaf:light-dark(#3fa294,#43a396);--pot:light-dark(#f3b27c,#d0915f);--skin:light-dark(#f2b88f,#dba179);--aim:light-dark(#2456e6,#a9c0ff);--on:light-dark(#fff,#0f162b);--stop:#cf332c;--tonal:light-dark(#e3ecf4,#28355c);--calm:light-dark(#ffdad5,#5a1f1c);--oncalm:light-dark(#8a1c14,#ffdad5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(100%,50% + 1vmin,150%)}
+body{margin:0;background:var(--floor);color:var(--ink);font:1rem/1.4 system-ui,sans-serif;
+--fast:.35s cubic-bezier(.42,1.67,.21,.9);--glide:.5s cubic-bezier(.38,1.21,.22,1);--fade:.15s cubic-bezier(.31,.94,.34,1);
+--l:max(1rem,env(safe-area-inset-left));--r:max(1rem,env(safe-area-inset-right))}
+main{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:minmax(17rem,1fr) auto}
+#scene{background:var(--wall);position:relative;overflow:hidden;isolation:isolate}
+header{position:absolute;inset:max(.4rem,env(safe-area-inset-top)) .5rem auto var(--l);display:flex;align-items:center;z-index:9;white-space:nowrap}
+h1{font-size:1rem;margin:0 auto 0 0;overflow:hidden;text-overflow:ellipsis;padding-right:.5rem}
+#state{margin-right:.5rem}
+#state::before{content:"";display:inline-block;width:.6rem;height:.6rem;border-radius:9px;margin-right:.45rem;background:var(--stop)}
+#state.ok::before{background:var(--leaf)}
+#num{position:absolute;top:3.1rem;left:0;right:0;text-align:center;z-index:8;pointer-events:none;padding:0 1rem}
+#height{font-size:clamp(2.9rem,14vw,4.25rem);font-weight:750;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.off #height{font-size:1.6rem;letter-spacing:0;line-height:1.15}
+#scene>svg{position:absolute;inset:7rem 0 .6rem;width:100%;height:calc(100% - 7.6rem);overflow:visible;pointer-events:none;stroke:var(--line);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#low,#desk,#gl,#man{will-change:transform,opacity}
+#desk{z-index:4}#man{z-index:6}#hl{z-index:7}
+svg text{stroke:none;font-size:13px;font-weight:650;fill:var(--ink)}
+#hit{stroke:none;cursor:ns-resize;touch-action:none;fill:transparent;outline:0;pointer-events:all}
+#hit:focus-visible{stroke:var(--aim);stroke-width:2}
+#ghost{fill:var(--aim);fill-opacity:.1;stroke:var(--aim);stroke-width:2.5;stroke-dasharray:6 4}
+.off .f{filter:grayscale(1) contrast(.3) brightness(1.3)}
+.off #hit,.off #gl,.off .dial{display:none}
+#pair{display:none;fill:var(--aim)}
+.pairing #pair{display:block;animation:p 1s infinite alternate}
+@keyframes p{to{opacity:.25}}
+.dial{position:absolute;bottom:.6rem;width:min(5.4rem,26vw);height:min(5.4rem,26vw);display:grid;place-content:center;text-align:center;z-index:8;line-height:1.05;pointer-events:none}
+#now{left:calc(var(--l) - .4rem)}#day{right:calc(var(--r) - .4rem)}
+.dial svg{position:absolute;inset:0;z-index:-1;fill:none;stroke-width:8;stroke-linecap:round}
+.dial b{font-size:min(.95rem,4.6vw);letter-spacing:-.02em}.dial small{font-size:min(.7rem,3.4vw)}
+#panel{padding:.75rem var(--r) max(.75rem,env(safe-area-inset-bottom)) var(--l);display:flex;flex-direction:column;gap:.6rem;width:100%;max-width:34rem;margin:auto}
+.row{display:flex;gap:.6rem}.row>*{flex:1}
+button,input{font:inherit;min-height:3rem;border-radius:1.5rem;border:0;background:var(--tonal);color:var(--ink);padding:.3rem .5rem}
+button{font-weight:650;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:border-radius var(--fast),flex-grow var(--fast),background-color var(--fade),color var(--fade)}
+button:active{border-radius:.75rem}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--aim);outline-offset:2px}
+.big{font-size:1.2rem;min-height:3.8rem;border-radius:1.9rem;padding:.3rem .2rem}
+.big span{font-weight:400}
+.v{position:relative;display:inline-block}
+.step{flex:0 0 min(3.8rem,19vw);font-size:1.5rem}
+#go{background:var(--aim);color:var(--on)}
+#go:disabled{background:none;color:var(--ink);opacity:.8}
+.big[aria-pressed=true],.act.load,#go.load{background:var(--ink);color:var(--floor);border-radius:1rem;opacity:1}
+.load .v>span{opacity:0}
+#go.load .v{padding-left:2.2rem}#go.load .v>span{opacity:1}#go.load #ind{left:.8rem;width:2rem;height:2rem;margin:-1rem}
+@media(max-width:340px){#go.load .v{padding:0}#go.load #ind{display:none}}
+#ind{position:absolute;left:50%;top:50%;width:2.6rem;height:2.6rem;margin:-1.3rem;fill:currentColor;opacity:0}
+.load #ind{opacity:1;animation:in var(--fast)}
+@keyframes in{0%{transform:scale(.2)}}
+@media(min-width:360px){.row>.load{flex-grow:1.2}}
+#bar{position:sticky;bottom:0;z-index:2;background:var(--floor)}
+#stop{width:100%;min-height:3.8rem;border-radius:1.9rem;font-size:1.35rem;background:var(--calm);color:var(--oncalm)}
+.moving #stop{background:var(--stop);color:#fff}
+#stop:active{border-radius:.75rem}
+#err{position:fixed;inset:.75rem .75rem auto;z-index:10;max-width:30rem;margin:auto;padding:.9rem 1.1rem;border-radius:1rem;background:var(--ink);color:var(--floor)}#err:empty{display:none}
+#more{background:none;padding:0;flex:0 0 3rem;display:grid;place-items:center}
+#more svg{width:1.5rem;fill:var(--wall);stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#more[aria-expanded=true]{background:var(--ink);color:var(--floor);border-radius:1rem}#more[aria-expanded=true] svg{fill:var(--ink)}
+#set{position:absolute;top:3.7rem;right:.5rem;max-height:calc(100% - 4.2rem);width:calc(100% - 1rem);max-width:27rem;z-index:9;overflow:auto;padding:.3rem 1rem;border-radius:1.75rem;background:var(--floor);box-shadow:0 .3rem 1.5rem #0b1a3a40;opacity:0;visibility:hidden;transform:translateY(-1.5rem) scale(.96);transform-origin:100% 0;transition:transform var(--glide),opacity var(--fade),visibility .15s}
+.open #set{opacity:1;visibility:visible;transform:none}
+#set>*{margin:.7rem 0}
+#found{padding:0;list-style:none}#found button,#scan{width:100%}#found li{margin:.5rem 0}
+.small{font-size:.875rem}
+@media(orientation:landscape) and (min-width:500px){
+main{grid-template:minmax(0,1fr)/minmax(0,1.35fr) minmax(17rem,1fr)}
+#scene{height:100vh;height:100dvh;position:sticky;top:0}
+#panel{--l:1rem;padding-block:.75rem}
+header,.dial{--r:1rem}
+}
+@media(orientation:landscape) and (min-width:900px) and (min-height:481px){
+main{background:var(--wall)}
+#panel{width:calc(100% - 2.5rem);margin:auto 2.5rem auto 0;padding:1.5rem;gap:1rem;border-radius:2.5rem;background:var(--floor)}
+#panel .row{gap:.8rem}
+.big{min-height:6rem;border-radius:3rem;font-size:1.5rem}#stop{min-height:5rem;border-radius:2.5rem;font-size:1.6rem}
+#panel .act:not(.big){min-height:3.8rem;border-radius:1.9rem}#panel button:active{border-radius:1rem}
+.big[aria-pressed=true],.big.load{border-radius:1.5rem}
+#ind{width:3.4rem;height:3.4rem;margin:-1.7rem}
+.dial{width:7.6rem;height:7.6rem}.dial b{font-size:1.35rem}.dial small{font-size:.9rem}
+}
+@media(orientation:landscape) and (min-width:500px) and (max-height:480px){
+h1{display:none}#state{margin-right:auto}
+#num{text-align:left;padding:0 0 0 var(--l);right:60%;top:min(2.9rem,17vh)}
+#height{font-size:min(5.4vw,15vh)}.off #height{font-size:1.2rem}#note{font-size:.8rem;line-height:1.25}
+#scene>svg{inset:1.2rem 0 0 36%;width:64%;height:calc(100% - 2rem)}
+.dial{width:min(5rem,8.6vw);height:min(5rem,8.6vw)}.dial b{font-size:min(.9rem,1.55vw)}.dial small{font-size:min(.7rem,1.25vw)}
+#day{right:auto;left:calc(var(--l) + min(5rem,8.6vw))}
+}
+@media(prefers-reduced-motion:reduce){body{--fast:.2s ease;--glide:.2s ease}#set{transform:none}}
 </style>
 </head>
 <body>
 <main id="app" class="off">
-  <h1>Baywatch Desk <span id="state" class="pill">…</span></h1>
-
-  <div class="card">
-    <div id="height">desk disconnected</div>
-    <div id="moving"></div>
-  </div>
-
-  <button id="stop">STOP</button>
-
-  <div class="card">
-    <div class="row">
-      <button data-preset="sit" class="act">Sit <span id="sit"></span></button>
-      <button data-preset="stand" class="act">Stand <span id="stand"></span></button>
-    </div>
-    <div class="row">
-      <input id="target" type="number" inputmode="decimal" step="0.5" placeholder="Height in cm">
-      <button id="go" class="act">Go</button>
-    </div>
-    <div class="muted" id="limits"></div>
-    <div id="err"></div>
-  </div>
-
-  <div class="card">
-    <details>
-      <summary>Presets, desk and calibration</summary>
-      <div class="row" style="margin-top:10px">
-        <button class="secondary act" data-save="sit">Save height as sit</button>
-        <button class="secondary act" data-save="stand">Save height as stand</button>
-      </div>
-      <div class="row">
-        <input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="Tape measure now, cm">
-        <button id="calgo" class="secondary act">Calibrate</button>
-      </div>
-      <p class="muted" id="desk"></p>
-      <button id="scan" class="secondary">Scan for desks</button>
-      <ul id="found"></ul>
-      <p class="muted" id="sys"></p>
-    </details>
-  </div>
-  <p class="muted">No login: keep this on your home network only. The desk's own collision
-    detection stays in charge; this page adds no collision detection.</p>
+<section id="scene">
+<header><h1>Baywatch Desk</h1><span id="state">Connecting</span><button id="more" aria-label="Settings" aria-expanded="false" aria-controls="set"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button></header>
+<div id="num"><div id="height">Connecting</div><div id="note"></div></div>
+<svg id="room" viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet"></svg>
+<svg id="low" class="f" viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet"></svg>
+<svg id="tube" class="f" viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet"></svg>
+<svg id="gl" viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet"><path id="ghost"/></svg>
+<svg id="desk" viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet"><g class="f" id="top"></g><circle id="pair" r="7"/></svg>
+<svg id="man" class="f" viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet"><g id="chair"></g><g id="who"><g id="far"></g><g id="body"></g><g id="near"></g></g><g id="back"></g></svg>
+<svg id="hl" viewBox="0 16 330 370" preserveAspectRatio="xMidYMax meet"><rect id="hit" x="92" y="140" width="196" height="185" rx="8" tabindex="0" role="slider" aria-label="Target height" aria-orientation="vertical"/></svg>
+<div id="now" class="dial" role="img"><svg viewBox="-50 -50 100 100"></svg><b></b><small></small></div>
+<div id="day" class="dial" role="img"><svg viewBox="-50 -50 100 100"></svg><b></b><small>stood</small></div>
+<div id="set">
+<div class="row"><button class="act" id="ssit">Save as sit</button><button class="act" id="sstand">Save as stand</button></div>
+<div class="row"><input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="Measured cm" aria-label="Measured height in cm"><button class="act" id="calgo">Calibrate</button></div>
+<button id="scan">Scan for desks</button><ul id="found"></ul>
+<div class="small" id="sys"></div>
+<div class="small">No login: keep this on your home network. The desk's own collision detection stays in charge.</div>
+</div>
+</section>
+<section id="panel">
+<div id="err" role="alert"></div>
+<div class="row"><button class="big act" id="bsit">Sit <span class="v"><span id="sit"></span><svg id="ind" viewBox="-24 -24 48 48"><path/></svg></span></button><button class="big act" id="bstand">Stand <span class="v"><span id="stand"></span></span></button></div>
+<div class="row"><button class="step act" id="dn" aria-label="1 cm lower, hold for 10 cm steps">−</button><button class="act" id="go"><span class="v"><span id="to">Drag to aim</span></span></button><button class="step act" id="up" aria-label="1 cm higher, hold for 10 cm steps">+</button></div>
+<div id="bar"><button id="stop">Stop</button></div>
+</section>
 </main>
 <script>
-const $ = (id) => document.getElementById(id);
-const cm = (mm) => (mm / 10).toFixed(1);
-let last = null, timer = null;
+{
+const $=i=>document.getElementById(i),cm=m=>(m/10).toFixed(1),Y=m=>-m/10; // 1 drawing unit = 1 cm, on every axis
+let k=1; // screen pixels per drawing unit
+const still=matchMedia('(prefers-reduced-motion:reduce)'); // no spin and no bounce; the desk still glides and the shape still morphs
+const why={stalled:'The desk stopped early. Check for anything in the way.',wrong_way:'Stopped: moved the wrong way',no_notify:'Stopped: lost the height reading',timeout:'Stopped: took too long'};
+// Hub: s = last /status, at = when it came, on = desk connected
+let s=null,on=false,at=0,timer,seq=0,misses=0,logAt=-1e9,was=false,calOk=0;
+// Person: aim = chosen but not sent, pend = sent but not confirmed yet, halt = height when Stop was pressed
+let aim=null,pend=null,halt=null,drag=null;
+// Desks report speed in different units (one says 62 mm/s and moves 38), so learn the factor from the heights and keep it.
+let gain=1,run=null;try{gain=+localStorage.gain||1}catch(e){}
+function pace(){
+  const v=s&&s.connected?s.speed:0;
+  if(!v||!run||v*run.v<0){run=v?{h:s.height_mm,t:at,v,g:gain,sum:0}:null;return}
+  run.sum+=Math.abs(v+run.v)/2*(at-run.t)/1000;run.v=v;run.t=at;
+  gain=Math.min(2,Math.max(.3,(30*run.g+Math.abs(s.height_mm-run.h))/(30+run.sum)));
+  try{localStorage.gain=gain}catch(e){}
+}
+let load=null; // where the loading button goes
+// Drawing: desk height and speed on screen, figure opacity and its speed, pose, start of a trip, hand height
+let shown=null,vel=0,then=0,drawn=null,seen=null,sv=0,stand=false,trip=null,grip=0,held=null,ring=0,ringTo=0,due=false,low=true;
+// Numbered commands: the hub refuses a move sent before our last Stop, whichever arrives first.
+const me=1+Math.floor(Math.random()*4e9);let count=0;
+const mark=b=>({...b,c:me,n:++count});
+const goal=()=>pend?pend.mm:s.moving&&halt===null?s.target_mm:null; // where the desk is going
+const lift=(e,m)=>e.style.transform='translate3d(0,'+(Y(m)*k).toFixed(2)+'px,0)'; // moves a finished layer: nothing is redrawn
+const text=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 
-// Every action is a JSON POST (no GET setters, no CORS): see docs/desk.md.
-async function post(path, body) {
-  $('err').textContent = '';
-  try {
-    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify(body || {}) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.ok === false) $('err').textContent = j.error || ('HTTP ' + r.status);
-  } catch (e) { $('err').textContent = 'no connection to the desk hub'; }
+async function call(path,body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),body?3000:1500);
+  try{
+    const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal}:{cache:'no-store',signal:c.signal});
+    const j=await r.json();
+    if(!r.ok||j.ok===false)throw Error(j.error||'HTTP '+r.status);
+    return j;
+  }finally{clearTimeout(t)}
+}
+async function post(path,body,fail){
+  $('err').textContent='';
+  let ok=true;
+  try{await call(path,body)}catch(e){ok=false;if(e.message!=='stopped')$('err').textContent=fail||(e.message==='desk not connected'?'The desk is not connected.':'That did not work: '+e.message)}
   poll();
+  return ok;
 }
-
-function render(s) {
-  last = s;
-  const on = s.connected && s.height_mm !== null;
-  $('app').className = on ? '' : 'off';
-  const st = $('state');
-  st.textContent = s.state.replace('_', ' ');
-  st.className = 'pill ' + (on ? 'ok' : (s.state === 'pairing' ? 'warn' : ''));
-  if (on) {
-    $('height').innerHTML = cm(s.height_mm) + '<small> cm</small>';
-  } else {
-    $('height').textContent = s.state === 'no_desk' ? 'no desk chosen' :
-      s.state === 'pairing' ? 'pairing: press the desk’s pairing button' : 'desk disconnected';
-  }
-  const mv = $('moving');
-  if (on && s.moving) {
-    mv.textContent = (s.target_mm > s.height_mm ? '▲ ' : '▼ ') + 'moving to ' + cm(s.target_mm) + ' cm';
-    mv.className = 'on';
-  } else if (on && s.speed !== 0) {
-    mv.textContent = (s.speed > 0 ? '▲' : '▼') + ' moving (desk buttons)'; mv.className = 'on';
-  } else {
-    mv.textContent = on && s.last_stop !== 'none' ? 'last move: ' + s.last_stop.replace('_', ' ') : '';
-    mv.className = '';
-  }
-  document.querySelectorAll('.act').forEach((b) => (b.disabled = !on));
-  $('sit').textContent = cm(s.presets.sit_mm);
-  $('stand').textContent = cm(s.presets.stand_mm);
-  $('limits').textContent = 'Limits ' + cm(s.limits.min_mm) + '–' + cm(s.limits.max_mm) +
-    ' cm; base ' + cm(s.base_mm) + ' cm (' + s.base_source + ')';
-  $('desk').textContent = s.desk.chosen ? 'Desk: ' + (s.desk.name || '?') + ' ' + s.desk.addr : 'No desk chosen yet.';
-  if (s.error && !on) $('err').textContent = s.error;
-  $('sys').textContent = 'Wi-Fi ' + s.wifi.mode + ' ' + s.wifi.ssid + ' ' + s.wifi.ip +
-    ' · heap ' + s.free_heap + ' (min ' + s.min_free_heap + ')' + (s.matter ? ' · Matter on' : '');
-  $('scan').disabled = s.scanning;
-  $('scan').textContent = s.scanning ? 'Scanning…' : 'Scan for desks';
-}
-
-async function poll() {
+async function poll(){
   clearTimeout(timer);
-  try {
-    const r = await fetch('/status', { cache: 'no-store' });
-    render(await r.json());
-    if (last.scanning || !last.desk.chosen) listDesks();
-  } catch (e) {
-    $('app').className = 'off';
-    $('height').textContent = 'hub unreachable';
-    $('state').textContent = 'offline'; $('state').className = 'pill';
+  if(document.hidden)return;
+  const n=++seq,sent=performance.now();
+  let j=null;
+  try{j=await call('/status')}catch(e){}
+  if(n!==seq)return; // a newer poll is already running
+  if(!j&&s&&++misses<2){timer=setTimeout(poll,200);return} // one lost reply is normal on Wi-Fi: ask again before saying so
+  if(j)misses=0;
+  s=j;at=(sent+performance.now())/2; // the reading was taken about halfway
+  pace();
+  if(pend&&(!s||!s.connected||s.moving&&s.target_mm===pend.mm||pend.sent&&at-pend.sent>1500))pend=null;
+  if(!s||!s.moving)halt=null;
+  render();
+  if(on&&was&&!s.moving&&why[s.last_stop])text($('err'),why[s.last_stop]);
+  if(on&&(was&&!s.moving||at-logAt>60000)){logAt=at;log()}
+  was=on&&s.moving;
+  if(s&&(s.scanning||!s.desk.chosen))list();
+  clearTimeout(timer);
+  timer=setTimeout(poll,s&&(pend||halt!==null||s.moving||s.speed||s.scanning)?300:2000);
+}
+function render(){
+  on=!!s&&s.connected&&s.height_mm!==null;
+  const st=s?s.state:'offline',busy=on&&(pend||s.moving||s.speed!==0);
+  $('app').className=(on?'':'off ')+(busy?'moving ':'')+st;
+  $('state').className=on?'ok':'';
+  text($('state'),{connected:'Connected',pairing:'Pairing',no_desk:'No desk',offline:'Hub offline',disconnected:'Disconnected'}[st]||'Connecting');
+  document.querySelectorAll('.act').forEach(b=>b.disabled=!on);
+  if(!on){
+    shown=aim=drag=pend=halt=null;release();
+    text($('height'),{pairing:'Press the pairing button on the desk',no_desk:'No desk chosen yet',offline:'Can’t reach the hub'}[st]||'Desk disconnected');
   }
-  // ~500 ms while moving or scanning, 2 s when idle (socket budget: docs/desk.md)
-  const fast = last && (last.moving || last.speed !== 0 || last.scanning);
-  timer = setTimeout(poll, fast ? 500 : 2000);
+  text($('note'),{no_desk:'Open settings, top right, and scan',offline:'Trying again every 2 seconds'}[st]||'');
+  if(s){
+    text($('sit'),cm(s.presets.sit_mm));text($('stand'),cm(s.presets.stand_mm));
+    $('scan').disabled=s.scanning;text($('scan'),s.scanning?'Scanning…':'Scan for desks');
+    text($('sys'),(s.desk.chosen?s.desk.name+' · ':'')+'limits '+cm(s.limits.min_mm)+'–'+cm(s.limits.max_mm)+' cm · '+s.wifi.ssid+' '+s.wifi.ip+' · heap '+s.free_heap+' (min '+s.min_free_heap+')');
+  }
+  aimed();
 }
-
-async function listDesks() {
-  const r = await fetch('/scan', { cache: 'no-store' });
-  const j = await r.json();
-  const ul = $('found');
-  ul.innerHTML = '';
-  j.desks.forEach((d) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.className = 'secondary';
-    b.textContent = (d.name || 'unnamed') + ' ' + d.addr + ' (' + d.rssi + ' dBm, by ' + d.found_by + ')';
-    b.onclick = () => post('/desk', { addr: d.addr });
-    li.appendChild(b); ul.appendChild(li);
-  });
+function aimed(){
+  const g=on?aim??goal():null,far=on&&aim!==null&&Math.abs(aim-s.height_mm)>5;
+  $('gl').style.display=g===null?'none':'';
+  if(g!==null){
+    lift($('gl'),g);$('gl').style.zIndex=g<s.height_mm?3:5; // a lower target lies behind the desktop; the figure is always in front
+    if(aim!==null)$('gl').style.opacity=1;
+  }
+  const to=on?goal():null,far2=to!==null&&(s.moving||Math.abs(to-s.height_mm)>5);
+  load=!far2?null:to===s.presets.sit_mm?'bsit':to===s.presets.stand_mm?'bstand':aim===null?'go':null;
+  for(const x of ['bsit','bstand','go']){const b=$(x);b.classList.toggle('load',x===load);b.setAttribute('aria-busy',x===load);
+    if(x!=='go')b.setAttribute('aria-pressed',on&&to===null&&Math.abs(s.height_mm-s.presets[x.slice(1)+'_mm'])<6)}
+  if(load&&!$(load).contains($('ind')))$(load).querySelector('.v').append($('ind'));
+  $('go').disabled=!far;
+  text($('to'),aim!==null?'Go to '+cm(aim)+' cm':to!==null&&(cruise||load==='go')?cm(to)+' cm':'Drag to aim');
+  if(on){const h=$('hit'),v=g??s.height_mm;h.setAttribute('transform','translate(0 '+Y(v)+')');
+    for(const [k,x] of [['min',s.limits.min_mm],['max',s.limits.max_mm],['now',v]])h.setAttribute('aria-value'+k,x/10);
+    h.setAttribute('aria-valuetext',cm(v)+' cm')}
 }
-
-$('stop').onclick = () => post('/stop', {});
-document.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => post('/move', { preset: b.dataset.preset })));
-document.querySelectorAll('[data-save]').forEach((b) => (b.onclick = () => post('/presets', { save: b.dataset.save })));
-$('go').onclick = () => {
-  const v = parseFloat($('target').value);
-  if (!isNaN(v)) post('/move', { height_mm: Math.round(v * 10) });
+function setAim(m){if(!on)return;aim=Math.min(s.limits.max_mm,Math.max(s.limits.min_mm,m));aimed()}
+// − and + work like a car's cruise control: a tap is 1 cm, a hold runs the target through the tens.
+// Sent once, when the finger lifts: every new target makes a moving desk stop and rest first.
+let cruise=false,ran=false,tens=false,hold,soon,sending=false,more=false;
+const base=()=>aim??goal()??s.height_mm; // while moving, count from the target
+async function follow(){ // one request at a time, so the newest target always arrives last
+  clearTimeout(soon);
+  if(!on||aim===null)return;
+  if(sending){more=true;return}
+  if(!pend&&!s.moving&&Math.abs(aim-s.height_mm)<=5){aim=null;return aimed()}
+  sending=true;more=false;
+  await move({height_mm:aim});
+  sending=false;if(more)follow();
+}
+function nudge(n){if(!on)return;cruise=true;setAim(Math.round(base()/10)*10+n);clearTimeout(soon);soon=setTimeout(follow,400)}
+const release=()=>{clearTimeout(hold);tens=false},letGo=()=>{const send=tens;release();if(send)follow()};
+function press(d){
+  clearTimeout(hold);ran=false;
+  hold=setTimeout(function ten(){
+    if(!on)return;
+    const c=base();ran=tens=cruise=true;
+    setAim((d>0?Math.floor((c+6)/100)+1:Math.ceil((c-6)/100)-1)*100);
+    clearTimeout(soon);
+    hold=setTimeout(ten,450);
+  },450);
+}
+// The hub's readings arrive late and unevenly. The drawing keeps its own speed and
+// is pulled softly towards the reading, so a late one bends the motion, never jerks it.
+function frame(now){
+  const dt=Math.min(.05,(now-then)/1000);
+  if(on){
+    let v=now-at<700?s.speed*gain:0,e=s.height_mm+s.speed*gain*Math.min(.7,(now-at)/1000);
+    if(halt!==null){e=halt;v=0}
+    else if(s.moving){ // ease into the target over the last 8 mm, never past it
+      const d=s.target_mm>s.height_mm?1:-1,left=(s.target_mm-e)*d;
+      if(left<8){const f=Math.exp((left-8)/8);e=s.target_mm-d*8*f;v*=f}
+    }
+    if(shown===null){shown=e;vel=0}
+    else{ // critically damped spring, measured against the moving reading
+      const o=shown-e+v*dt,w=halt!==null?8:s.moving&&Math.abs(o)<12?2.5:4.5,q=(vel-v+w*o)*dt,c=Math.exp(-w*dt),was=shown;
+      vel=v+(vel-v-w*q)*c;shown=e+(o+q)*c;
+      if(s.moving&&halt===null&&(shown-s.target_mm)*(was-s.target_mm)<0){shown=s.target_mm;vel=0} // no overshoot
+    }
+    // A move that changes posture: the figure clears, then its new pose turns from
+    // see-through to solid as the desk closes in on the target.
+    const to_mm=goal(),lo=s.presets.sit_mm,u=((to_mm??shown)-lo)/Math.max(100,s.presets.stand_mm-lo),want=stand?u>.42:u>.58;
+    const old=seen;
+    if(to_mm===null)trip=null;
+    if(seen===null){stand=u>.5;seen=1;grip=shown;body()}
+    if(want!==stand&&seen<.01){stand=want;held=null;body();if(to_mm===null)grip=shown;else{trip=shown;grip=to_mm}}
+    let to=want===stand?1:0;
+    if(trip!==null&&to){const v=Math.min(1,Math.max(0,1-(Math.abs(to_mm-shown)-15)/Math.max(1,.45*Math.abs(to_mm-trip)-15)));to=v*v*(3-2*v)}
+    const o2=seen-to,q2=(sv+7*o2)*dt,k2=Math.exp(-7*dt);sv=(sv-7*q2)*k2;seen=to+(o2+q2)*k2;
+    if(Math.abs(to-seen)<.004&&Math.abs(sv)<.05){seen=to;sv=0}
+    grip+=((trip===null?shown:to_mm)-grip)*(1-Math.exp(-9*dt));
+    if(to_mm!==null&&aim===null)$('gl').style.opacity=Math.min(1,Math.max(0,(Math.abs(to_mm-shown)-5)/40)); // dissolves as the desk reaches it
+    if(seen!==old)$('man').style.opacity=seen.toFixed(3);
+    if(held===null||Math.abs(grip-held)>.4){held=grip;arms(grip)}
+    if(drawn===null||Math.abs(shown-drawn)>.05){drawn=shown;lift($('desk'),shown);lift($('low'),shown)} // idle page draws nothing
+    text($('height'),cm(shown)+' cm');
+    if(load)blob(now/650);
+    if(Math.abs(ringTo-ring)>.002){ring+=(ringTo-ring)*(1-Math.exp(-5*dt));session()}
+  }
+  then=now;
+  requestAnimationFrame(frame);
+}
+async function move(body){
+  const mm=body.height_mm??s.presets[body.preset+'_mm'];clearTimeout(soon);
+  const mine=pend={mm,sent:0};
+  aim=halt=null;render();
+  if(await post('/move',mark(body)))mine.sent=performance.now();else if(pend===mine){pend=null;aimed()}
+}
+async function stop(){
+  if(on&&(pend||s.moving)){halt=shown+vel/8}
+  release();clearTimeout(soon);more=cruise=false;ran=true;
+  aim=pend=null;
+  if(s)render();
+  await post('/stop',mark(),'Stop did not reach the hub. Use the desk’s own buttons.');
+}
+const go=()=>{if(!$('go').disabled){cruise=false;move({height_mm:aim})}};
+$('more').onclick=()=>$('more').setAttribute('aria-expanded',$('scene').classList.toggle('open'));
+$('stop').onclick=stop;$('go').onclick=go;
+for(const [i,d] of [['up',1],['dn',-1]]){
+  const b=$(i);b.onclick=e=>{if(!ran||!e.detail)nudge(10*d)}; // lifting the finger after a hold or a Stop is not a tap
+  b.onpointerdown=e=>{if(on&&!e.button){b.setPointerCapture(e.pointerId);press(d)}};
+  b.onpointerup=letGo;b.onpointercancel=release;b.oncontextmenu=()=>false;
+}
+addEventListener('blur',release);addEventListener('keyup',letGo);
+for(const p of ['sit','stand']){
+  $('b'+p).onclick=()=>{cruise=false;move({preset:p})};
+  $('s'+p).onclick=()=>post('/presets',{save:p});
+}
+$('cal').oninput=()=>{calOk=0;text($('calgo'),'Calibrate')};
+$('calgo').onclick=async()=>{
+  const v=parseFloat($('cal').value);if(isNaN(v))return;
+  if(!calOk){calOk=1;return text($('calgo'),'Set to '+v+' cm?')}
+  calOk=0;text($('calgo'),'Calibrate');
+  if(await post('/calibrate',{height_mm:Math.round(v*10)}))$('cal').value='';
 };
-$('calgo').onclick = () => {
-  const v = parseFloat($('cal').value);
-  if (!isNaN(v) && confirm('Set the current height to ' + v + ' cm?')) post('/calibrate', { height_mm: Math.round(v * 10) });
-};
-$('scan').onclick = () => post('/scan', {}).then(listDesks);
-poll();
+// Round shapes, one formula: a circle with n bumps. Angles in turns, 0 at the top.
+const T=2*Math.PI,arc=(R,a,b,n=0,h=0)=>{let d='',m=Math.max(2,Math.ceil((b-a)*(n?200:60)));
+  for(let i=0;i<=m;i++){const t=(a+(b-a)*i/m)*T,q=R+h*Math.cos(n*t);d+=(i?'L':'M')+(q*Math.sin(t)).toFixed(1)+' '+(-q*Math.cos(t)).toFixed(1)}return d};
+// Material 3 loading indicator: seven shapes, a new one every 650 ms on a spring (damping .6, stiffness 200), always turning.
+const bumps=[[10,.09],[9,.05],[5,.06],[2,.19],[8,.07],[4,.12],[2,.12]];
+function blob(x){
+  const i=Math.floor(x),t=(x-i)*.65,f=1-Math.exp(-8.5*t)*(Math.cos(11.3*t)+.75*Math.sin(11.3*t)),[n,a]=bumps[i%7],[m,b]=bumps[(i+1)%7];
+  let d='';
+  for(let j=0;j<72;j++){const t=j/72*T,q=19*((1-f)*(1+a*Math.cos(n*t))/(1+a)+f*(1+b*Math.cos(m*t))/(1+b));d+=(j?'L':'M')+(q*Math.sin(t)).toFixed(1)+' '+(-q*Math.cos(t)).toFixed(1)}
+  const g=$('ind').firstChild;g.setAttribute('d',d+'z');g.setAttribute('transform','rotate('+(still.matches?0:(x*50.1+(i%4+f)*90)%360).toFixed(1)+')');
+}
+const dur=m=>m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,0):m+' min';
+const face=(e,rim,rest,label,t)=>{e.querySelector('svg').innerHTML='<path fill="var(--floor)" d="'+rim+'z"/>'+rest;text(e.querySelector('b'),t);e.setAttribute('aria-label',label)};
+const line=(c,d)=>'<path stroke="var(--'+c+')" d="'+d+'"/>';
+let mins=0;
+function session(){ // this sit or stand against 45 min: a wavy ring; when a long sit is due to end, the dial grows petals
+  const p=Math.min(.999,Math.max(.012,ring)),end=Math.min(1,p+.055);
+  face($('now'),due?arc(47,0,1,9,3):arc(49,0,1),(end<.94?line('tonal',arc(37,end,.945)):'')+line(low?'sun':'leaf',arc(37,0,p,12,1.7)),(low?'Sitting':'Standing')+' for '+dur(mins)+(due?'. Time to stand':''),dur(mins));
+  text($('now').querySelector('small'),low?'sitting':'standing');
+}
+async function log(){ // one letter per 10 min, oldest first: s low, t high, - no data
+  try{
+    const j=await call('/log'),n=c=>j.slots.split(c).length*10-10,d=new Date(),z=(d.getHours()*60+d.getMinutes())/1440;
+    low=j.low!==false;mins=j.low===null?0:Math.floor(j.since_s/60);due=low&&mins>=45;ringTo=Math.min(1,mins/45);session();
+    let i=0,o=line('tonal',arc(37,0,1)); // a 24-hour clock, midnight at the top; the dot is now
+    for(const x of j.slots.match(/s+|t+|[^st]+/g)||[]){const a=z+(i-144)/144;i+=x.length;if(x[0]!=='-')o+='<path stroke-linecap="butt" stroke="var(--'+(x[0]==='s'?'sun':'leaf')+')" d="'+arc(37,a,z+(i-144)/144)+'"/>'}
+    face($('day'),arc(49,0,1),o+'<circle r="5.5" fill="var(--ink)" stroke="var(--floor)" stroke-width="2.5" cx="'+37*Math.sin(z*T)+'" cy="'+-37*Math.cos(z*T)+'"/>','Last 24 hours: stood '+dur(n('t'))+', sat '+dur(n('s')),dur(n('t')));
+  }catch(e){}
+}
+async function list(){
+  try{
+    const j=await call('/scan');
+    $('found').replaceChildren(...j.desks.map(d=>{const l=document.createElement('li'),b=document.createElement('button');
+      b.textContent=(d.name||'Unnamed')+' ('+d.rssi+' dBm)';b.onclick=()=>post('/desk',{addr:d.addr});l.append(b);return l}));
+  }catch(e){}
+}
+$('scan').onclick=()=>post('/scan',{}).then(()=>setTimeout(list,6500));
+const hit=$('hit');
+hit.onpointerdown=e=>{if(!on)return;hit.setPointerCapture(e.pointerId);clearTimeout(soon);drag={y:e.clientY,m:aim??s.height_mm,k:10/hit.getScreenCTM().d}};
+hit.onpointermove=e=>{if(drag)setAim(Math.round((drag.m-(e.clientY-drag.y)*drag.k)/5)*5)};
+hit.onpointerup=hit.onpointercancel=()=>drag=null;
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();return stop()}
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,button'))return;
+  const f={ArrowUp:()=>{if(!e.repeat){nudge(10);press(1)}},ArrowDown:()=>{if(!e.repeat){nudge(-10);press(-1)}},s:()=>on&&setAim(s.presets.sit_mm),t:()=>on&&setAim(s.presets.stand_mm),Enter:()=>!e.repeat&&go()}[e.key];
+  if(f){e.preventDefault();f()}
+});
+document.addEventListener('visibilitychange',()=>{release();poll()});
+// Isometric drawing: x runs right-down along the back wall, y left-down, z up (cm).
+const P=(x,y,z)=>[138+(x-y)*.866,190+(x+y)/2-z].map(n=>+n.toFixed(1)).join(' ');
+const F=(c,n=0)=>'style="fill:color-mix(in srgb,var(--'+c+'),#0b1a3a '+n+'%)"'; // flat colours, no filters: cheap to redraw
+const poly=(c,a,n)=>'<path '+F(c,n)+' d="M'+a.map(p=>P(...p)).join('L')+'z"/>';
+const lid=(c,x,y,z,w,d,h)=>poly(c,[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]]);
+const sides=(c,x,y,z,w,d,h)=>poly(c,[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],12)+poly(c,[[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],24);
+const box=(...a)=>lid(...a)+sides(...a);
+const shift=p=>' transform="translate('+p+')"',onWall=p=>' transform="matrix(.866 .5 0 1 '+p+')"',onSide=p=>' transform="matrix(.866 -.5 0 1 '+p+')"';
+const shape=(c,d,x='')=>'<path '+F(c)+' d="'+d+'"'+x+'/>',dot=(c,x,y,r)=>'<circle '+F(c)+' cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+// Outlined limb: every outline first, then every colour, so the joints stay clean. Parts: [colour, width, points]
+const limb=(...a)=>[3.4,0].map(o=>a.map(([c,w,...p])=>'<path fill="none" stroke="var(--'+(o?'line':c)+')" stroke-width="'+(w+o)+'" d="M'+p.join('L')+'"/>').join('')).join('');
+const leaf='M0 0Q-12-13 0-32Q12-13 0 0zM0-3V-22';
+const plant=(p,k)=>'<g transform="translate('+p+') scale('+k+')">'+[-62,58,-30,28,0].map(n=>shape('leaf',leaf,' transform="rotate('+n+')"')).join('')+'</g>';
+let scale='';
+for(let c=60;c<=130;c+=10){const b=c%20===0;
+  scale+='<path stroke="var(--ink)" d="M'+P(172,0,c)+'L'+P(b?182:178,0,c)+'"/>'+(b?'<text'+onWall(P(185,0,c-4.5))+'>'+c+'</text>':'')}
+const pane=(a,b)=>poly('sky',[[0,a,95],[0,b,95],[0,b,155],[0,a,155]]);
+const legs=[45,137],each=f=>legs.map(f).join('');
+$('room').innerHTML=box('boards',0,0,-9,212,150,9)
+  +poly('room',[[0,0,0],[212,0,0],[212,0,172],[0,0,172]])+poly('room',[[0,0,0],[0,150,0],[0,150,172],[0,0,172]],9)
+  +poly('pane',[[0,40,90],[0,124,90],[0,124,160],[0,40,160]])+pane(45,80)+pane(84,119)+dot('sun',...P(0,64,135).split(' '),8)
+  +poly('rug',[[50,56,0],[168,56,0],[168,142,0],[50,142,0]])+scale
+  +'<g class="f">'+each(x=>box('dark',x-1,8,0,10,60,4)+lid('metal',x,33,4,8,8,56))+'</g>'
+  +box('pot',10,112,0,18,18,20)+plant(P(19,121,20),1.35);
+$('low').innerHTML=each(x=>box('metal',x+1.5,34.5,-66,5,5,62));
+$('tube').innerHTML=each(x=>sides('metal',x,33,4,8,8,56));
+$('top').innerHTML='<path stroke="var(--ink)" stroke-width="4" d="M'+P(165,0,0)+'L'+P(182,0,0)+'"/>'+box('wood',25,2,-5,140,70,5)
+  +box('pot',34,12,0,12,12,11)+plant(P(40,18,11),.85)
+  +box('dark',84,14,0,22,14,1.5)+box('dark',93,17,1,4,3,12)+box('dark',66,18,11,58,3,35)
+  +'<g'+onWall(P(68,21,44))+'>'+shape('sun','M0 0h54v31h-54z')+shape('pane','M8 0h11l-14 31h-5v-14z',' stroke="none" opacity=".45"')+'</g>'
+  +box('dark',78,44,0,32,12,1.5)+box('pane',117,48,0,5,8,2)
+  +shape('sun','M4 2q8-1 7 4t-8 4',shift(P(143,35,9))+' fill-opacity="0"')+box('sun',140,32,0,8,8,10)+box('dark',146,69,-8,13,4,3);
+// Office chair: wheels, column and seat go behind the figure, the backrest in front (it is nearer to us).
+const hub=P(96,100,7),wheels=[[96,120],[115,106],[108,84],[84,84],[77,106]].map(([x,y])=>P(x,y,4));
+$('chair').innerHTML=wheels.map(w=>limb(['dark',4,hub,w])+dot('dark',...w.split(' '),3.4)).join('')+limb(['dark',6,hub,P(96,100,40)])+box('leaf',81,84,41,30,30,7);
+$('back').innerHTML=limb(['dark',5,P(96,112,42),P(96,120,50),P(96,118,66)])+box('leaf',83,113,58,26,6,40);
+// Joint between two points for bones of fixed length a and b, so arms bend and never stretch.
+const bend=([y,z],[Y,Z],a,b)=>{const p=Y-y,q=Z-z,d=Math.hypot(p,q),e=(d*d+a*a-b*b)/(2*d),h=Math.sqrt(Math.max(0,a*a-e*e));return[y+(p*e-q*h)/d,z+(q*e+p*h)/d]};
+// Two still poses in side view, [y, z] per joint; only the arms follow the desk, so the hands stay on the keyboard
+const joints=()=>stand?[[88,92],[85,50],[88,9],[87,136]]:[[101,54],[69,49],[67,9],[99,99]];
+const mix=(a,b,n)=>a.map((v,i)=>v+(b[i]-v)*n),J=(x,p)=>P(x,...p);
+function arms(m){
+  const neck=joints()[3];
+  const arm=x=>{
+    const sh=[neck[0]-1,neck[1]-7];let y=55-sh[0],z=m/10+4-sh[1];const f=Math.min(1,50/Math.hypot(y,z)),hand=[sh[0]+y*f,sh[1]+z*f],el=bend(sh,hand,27,25);
+    return limb(['skin',6.5,J(x,sh),J(x,el),J(x,hand)],['skin',7.5,J(x,mix(el,hand,.93)),J(x,hand)],['leaf',9.5,J(x,sh),J(x,mix(sh,el,.55))])};
+  $('far').innerHTML=arm(86);$('near').innerHTML=arm(106);
+}
+function body(){
+  const [hip,knee,ankle,neck]=joints();
+  const leg=x=>limb(['skin',6,J(x,mix(knee,ankle,.8)),J(x,ankle)],['sun',12,J(x,knee),J(x,mix(knee,ankle,.78))],['sun',13,J(stand?x*.7+28.8:x,hip),J(x,knee)])
+    +shape('pane','M-4-5h8q3 5 10 6 4 1 3 5h-18q-4 0-4-5z',onSide(J(x,[ankle[0],ankle[1]-2])));
+  const [a,b]=J(96,neck).split(' ').map(Number),[c,d]=J(96,hip).split(' ').map(Number),e=(b+d)/2;
+  const w=stand?12.5:10.5,h=stand?4:1; // shirt hem: covers the hips when standing
+  $('body').innerHTML=leg(90)+leg(102)+(stand?'<path stroke="var(--sun)" stroke-width="15" d="M'+c+' '+(d+2)+'v7"/>':'')
+    +shape('leaf','M'+(a-5)+' '+(b-1)+'Q'+(a-13)+' '+(b+1)+' '+(a-12)+' '+(b+12)+'Q'+(a-8)+' '+e+' '+(c-w)+' '+(d+h)+'Q'+c+' '+(d+h+6)+' '+(c+w)+' '+(d+h)+'Q'+(a+8)+' '+e+' '+(a+13)+' '+(b+15)+'Q'+(a+13)+' '+(b+1)+' '+(a+5)+' '+(b-1)+'z')
+    +limb(['skin',7,a+' '+(b-1),(a+1)+' '+(b-9)])
+    +'<g'+shift((a+2)+' '+(b-19))+'>'+shape('dark','M-10-7Q-24-8-21 9Q-14 7-9 1z')
+    +shape('skin','M-8-6Q-6-12 2-12Q10-11 10-3L13 1.5L10 3Q10 11 3 11Q-6 11-8 4z')+shape('dark','M10-6Q8-16-2-15.5Q-14-14-13 0Q-12 7-7 8Q-3 6-4 0Q-2-6 3-8Q7-5 10-6z')
+    +dot('skin',-3,2,2.6)+'<g stroke="none">'+dot('line',6.5,-1,1.3)+'<g opacity=".5">'+dot('stop',4,4.5,2)+'</g></g>'+'<path fill="none" d="M6 6.5q2 1.5 3.5 0"/></g>';
+  for(const i of['chair','back'])$(i).setAttribute('transform',stand?'translate(-33 5)':'translate(0 0)'); // rolled back, clear of the legs
+}
+const q=P(153,73,-7).split(' ');$('pair').setAttribute('cx',q[0]);$('pair').setAttribute('cy',q[1]);
+$('ghost').setAttribute('d','M'+[[25,2,0],[165,2,0],[165,72,0],[25,72,0]].map(p=>P(...p)).join('L')+'zM'+P(165,0,0)+'L'+P(182,0,0));
+const fit=()=>{const b=$('hl').getBoundingClientRect();k=Math.min(b.width/330,b.height/370);for(const i of ['desk','low'])lift($(i),shown??720);aimed()};
+new ResizeObserver(fit).observe($('scene'));fit();
+body();arms(720);blob(0);
+poll();requestAnimationFrame(frame);
+}
 </script>
 </body>
 </html>

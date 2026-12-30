@@ -43,6 +43,7 @@ decisions/index
 research/resolution
 research/matter-homekit-garage
 research/ota-over-wifi
+research/desk-ui
 ```
 
 ```{toctree}

@@ -139,7 +139,14 @@ Presets combine: `just desk-build matter oled`.
    within about a second once the target writes stop.
 6. Nothing ever starts a move at boot, on reconnect, or from a stored value.
    If someone uses the desk's own buttons, the hub only reports the height.
-   A new target replaces the old one.
+   A new target replaces the old one. **A moving desk is never given a
+   different target:** the hub stops it, waits until it has rested 600 ms, and
+   starts again towards the newest target (about 1 s in all). Recorded on the
+   test desk, 2026-12-30: when the target changed mid-move, the desk stopped by
+   itself, ignored every target after that, and the move ended as `no_notify`.
+   A start right after a stop waits for the same rest. Verified on the test
+   desk the same day: sent to 120 cm, changed to 75.3 cm while rising at 89 cm,
+   it stopped, started down about 1.3 s later and reached the target.
 
 ## Web API
 
@@ -149,10 +156,11 @@ Everything that moves or changes the desk is **POST with
 
 | Method, path | Body | Purpose |
 |---|---|---|
-| GET `/` | | The page |
+| GET `/` | | The page, gzipped (`curl --compressed`), with an `ETag` |
 | GET `/status` | | JSON below |
-| POST `/move` | `{"height_mm":1050}` or `{"preset":"stand"}` | Move (clamped). 409 if no desk is connected. |
-| POST `/stop` | `{}` (ignored) | Stop now |
+| GET `/log` | | The last 24 hours, below |
+| POST `/move` | `{"height_mm":1050}` or `{"preset":"stand"}` | Move (clamped). 409 if no desk is connected, during an update, or if sent before a Stop (below). |
+| POST `/stop` | `{}` | Stop now, even with an empty or broken body |
 | POST `/presets` | `{"save":"sit"}` | Save the current height as sit or stand |
 | POST `/calibrate` | `{"height_mm":742}`, `{"height_mm":0}` clears | Tape-measure calibration (desk connected and still) |
 | GET `/scan` | | Desks found by the last scan |
@@ -173,14 +181,30 @@ Everything that moves or changes the desk is **POST with
 
 `height_mm` is `null` whenever the desk is not connected: the page shows
 **desk disconnected**, never a stale height. `state` is one of `no_desk`,
-`disconnected`, `connecting`, `pairing`, `setup`, `connected`. `speed` is in
-mm/s (negative = down). `last_stop` is one of `none`, `reached`,
+`disconnected`, `connecting`, `pairing`, `setup`, `connected`. `speed` is the
+desk's own number / 100 (negative = down). That is mm/s on some desks; the test
+desk says 62 while its height changes by 37.7 mm/s (28 readings, down,
+2026-12-30). Do not plan with it: the page learns the factor from the heights. `last_stop` is one of `none`, `reached`,
 `stalled`, `wrong_way`, `no_notify`, `timeout`, `user`, `disconnected`,
 `already_there`, `no_height`. `base_source` is `desk`, `nvs` (calibrated),
 `kconfig` or `fallback`.
 
-The page polls `/status` every 500 ms while the desk moves (or a scan runs)
+The page polls `/status` every 300 ms while the desk moves (or a scan runs)
 and every 2 s otherwise.
+
+**Command numbers (optional).** `/move` and `/stop` accept `"c"` (a random id
+per page) and `"n"` (a counter). A move numbered before that page's last Stop
+gets 409 `stopped`, so a Go that arrives late cannot start the desk
+({doc}`decisions/0019-desk-page-gzipped-numbered-commands`).
+
+`GET /log`: `{"low":true,"since_s":3120,"slots":"--sst…"}`. `slots` has 144
+letters, one per 10 minutes, oldest first: `s` sitting height, `t` standing
+height, `-` no data. `low` is `null` until a height was seen. It is kept in RAM
+and starts empty after a restart. It knows the desk's height, not whether
+anybody is there.
+
+A client that goes silent in the middle of a request is dropped after 3 s,
+because the one web server task also serves everybody else's Stop.
 
 ## Security
 
@@ -354,8 +378,11 @@ the build's `sdkconfig` when a defaults or preset file is newer (ESP-IDF
 otherwise keeps the old values). On 2026-12-29 two more updates in a row
 (LED 500 → 400 → 500 ms), each built and sent with `just desk-ota`:
 `ota_1` then `ota_0`, new build time each time, both still running after
-the 90 s rollback window. Not tried yet: a cut-off upload and a forced
-rollback.
+the 90 s rollback window.
+
+On 2026-12-30: half an image sent, then silence. The hub gave up and answered
+others again after 17.5 s, same firmware, no restart, desk still. The next
+update worked. Not tried yet: a forced rollback.
 
 **Build time.** A changed setting rewrites `sdkconfig.h`, which nearly
 every file includes, so a Matter build recompiled everything: about 12 min.
@@ -423,6 +450,33 @@ Preset `led` (`CONFIG_DESK_LED`): blinks once per `LED_PERIOD_MS`
 pinned down (decision 0012), so the preset blinks all its free pins (2, 4,
 12, 13, 14, 16, 32, 33). Whether the LED is visibly blinking was not seen
 yet.
+
+## The page on the board
+
+Measured 2026-12-30, `matter led` build on the test board with a desk
+connected (76.5 cm, not moved), from a Mac on the same Wi-Fi:
+
+| | |
+|---|---|
+| Page | 9,124 B gzipped, first load 153-289 ms; reload 304 with no body. One-screen version: 10,038 B, 188 ms. With dials and loading shapes: 11,657 B |
+| App image | 1,536,624 B, 22 % of the slot free |
+| Load: 5 clients for 25 s | 349 of 349 requests answered, median 111 ms, 95 % under 314 ms; one-screen version 372 of 372, 105 ms, 294 ms |
+| Others wait behind a silent client | 5.7 s (14.9 s before the fix) |
+| Free heap | about 37 KB idle |
+
+**Lowest free heap** since start, after 5 clients polling and then 5 browser
+pages, one restart per number:
+
+| Build | Lowest free heap |
+|---|---|
+| Before the new page | 18.1, 15.3, 16.6 KB |
+| New page, 32 Wi-Fi buffers | **1.8**, 12.4, 18.7 KB (and 4.3 KB in a mixed run) |
+| New page, 12 Wi-Fi buffers | 14.9, 14.7, 10.4, 12.8 KB; one-screen version 12.7 KB |
+
+The dips vary too much between runs to blame one change. The likely cause is
+Wi-Fi packets piling up while the radio is shared with Bluetooth, so the
+Matter build now limits them. Four runs without a deep dip are encouraging,
+not proof: watch `min_free_heap` in `/status`.
 
 ## Resources (lite preset)
 

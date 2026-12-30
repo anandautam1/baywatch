@@ -13,6 +13,9 @@
  *     when move_timeout_ms is over;
  *   - a lost connection abandons the move; nothing ever resumes it;
  *   - Stop wins over anything queued, and a new target replaces the old one;
+ *   - a running desk never gets a different target: it would stop and ignore
+ *     every target until a stop and a rest (seen on a real desk, 2026-12-30).
+ *     So: stop, wait settle_ms at rest, then start towards the newest target;
  *   - height changes while no move is running (the desk's own buttons) are
  *     only reported.
  * The desk's own collision detection stays in charge: none of this is a
@@ -74,10 +77,12 @@ typedef struct {
     uint32_t notify_timeout_ms;    /* no height notification this long = stop */
     uint32_t move_timeout_ms;      /* whole move longer than this = stop */
     uint32_t resend_ms;            /* how often the target is written again */
+    uint32_t settle_ms;            /* rest after a stop or motion before a start */
+    uint32_t settle_max_ms;        /* still not at rest this long = give up */
 } linak_move_cfg_t;
 
 /* Defaults: tolerance 5 mm, wrong way 10 mm, grace 1 s, notify timeout 1 s,
- * resend 300 ms; the caller sets min_raw, max_raw and move_timeout_ms. */
+ * resend 300 ms, settle 600 ms (at most 3 s); the caller sets min_raw, max_raw and move_timeout_ms. */
 void linak_move_cfg_default(linak_move_cfg_t *cfg);
 
 typedef enum {
@@ -110,6 +115,10 @@ typedef struct {
     uint16_t last_raw;
     int16_t last_speed;
     bool notified;           /* a notification arrived since the start */
+    bool waiting;            /* running, but resting before the start */
+    bool rested;             /* no stop or motion since rest_ms yet (boot) */
+    uint32_t rest_ms;        /* last stop sent or last motion seen */
+    uint32_t wait_ms;        /* when waiting began */
     uint32_t start_ms;
     uint32_t last_notify_ms;
     uint32_t last_send_ms;
@@ -120,8 +129,10 @@ void linak_move_init(linak_move_t *m);
 
 /* Start (or replace) a move to target_raw from the current height. The
  * target is clamped to the limits. Returns LINAK_ACT_START, or
+ * LINAK_ACT_STOP to end the old move first (linak_move_tick then returns
+ * LINAK_ACT_START after the rest), or
  * LINAK_ACT_STOP if a running move ends because the new target is already
- * reached, or LINAK_ACT_NONE. */
+ * reached, or LINAK_ACT_NONE (resting, or nothing to do). */
 linak_action_t linak_move_start(linak_move_t *m, const linak_move_cfg_t *cfg, uint16_t target_raw,
                                 bool have_height, uint16_t current_raw, uint32_t now_ms);
 
@@ -130,12 +141,13 @@ linak_action_t linak_move_on_height(linak_move_t *m, const linak_move_cfg_t *cfg
                                     int16_t speed, uint32_t now_ms);
 
 /* Call often (every 50 ms or so). Returns LINAK_ACT_SEND_TARGET when the
- * target is due again, LINAK_ACT_STOP on a timeout. */
+ * target is due again, LINAK_ACT_START when the rest is over,
+ * LINAK_ACT_STOP on a timeout. */
 linak_action_t linak_move_tick(linak_move_t *m, const linak_move_cfg_t *cfg, uint32_t now_ms);
 
 /* Stop requested. Returns LINAK_ACT_STOP (always: stopping an idle desk is
  * harmless and also ends a move started from another app). */
-linak_action_t linak_move_stop(linak_move_t *m);
+linak_action_t linak_move_stop(linak_move_t *m, uint32_t now_ms);
 
 /* BLE link lost: forget the move, nothing to send. */
 void linak_move_disconnected(linak_move_t *m);

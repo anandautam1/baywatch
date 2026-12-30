@@ -11,6 +11,7 @@
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "wifi.h"
@@ -19,8 +20,13 @@ static const char *TAG = "ota";
 
 #define CHUNK 4096
 #define CONFIRM_TIMEOUT_S 90
+#define MAX_SILENCE 5   /* receive timeouts (3 s, web.c) in a row */
+#define QUIET_MS 3000
 
 static volatile bool s_busy;
+static volatile uint32_t s_ended_ms; /* when an upload last failed; 0 = never */
+
+static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
 static esp_err_t reply(httpd_req_t *req, const char *status, const char *json)
 {
@@ -95,22 +101,27 @@ esp_err_t ota_update_handler(httpd_req_t *req)
     }
     static char buf[CHUNK];  /* static: the httpd stack is only 6 KB */
     size_t left = req->content_len, done = 0;
-    int last_pct = -10;
+    int last_pct = -10, silent = 0;
     while (left > 0) {
         const int r = httpd_req_recv(req, buf, left < CHUNK ? left : CHUNK);
-        if (r == HTTPD_SOCK_ERR_TIMEOUT) {
+        /* The web server is one task: a sender that vanished without closing
+         * the connection must not keep it (and Stop) waiting for ever. */
+        if (r == HTTPD_SOCK_ERR_TIMEOUT && ++silent < MAX_SILENCE) {
             continue;
         }
         if (r <= 0) {
             esp_ota_abort(h);
+            s_ended_ms = now_ms() | 1;
             s_busy = false;
             ESP_LOGW(TAG, "update aborted: upload cut off after %u bytes; still running the old firmware",
                      (unsigned)done);
             return ESP_FAIL;  /* connection is gone: nothing to reply to */
         }
+        silent = 0;
         err = esp_ota_write(h, buf, (size_t)r);
         if (err != ESP_OK) {
             esp_ota_abort(h);
+            s_ended_ms = now_ms() | 1;
             s_busy = false;
             ESP_LOGE(TAG, "esp_ota_write: %s", esp_err_to_name(err));
             return reply(req, "400 Bad Request", "{\"error\":\"not a valid firmware image for this board\"}");
@@ -125,6 +136,7 @@ esp_err_t ota_update_handler(httpd_req_t *req)
     }
     err = esp_ota_end(h);  /* checks the image: header, chip, SHA-256 */
     if (err != ESP_OK) {
+        s_ended_ms = now_ms() | 1;
         s_busy = false;
         ESP_LOGE(TAG, "esp_ota_end: %s", esp_err_to_name(err));
         return reply(req, "400 Bad Request", "{\"error\":\"image failed verification; still running the old firmware\"}");
@@ -176,7 +188,13 @@ void ota_confirm_when_online(void)
     }
 }
 
-bool ota_busy(void) { return s_busy; }
+/* Requests wait in line while an upload runs. After a failed one, stay busy a
+ * little longer, so a Go pressed a minute ago is refused and the desk does
+ * not start moving when nobody expects it. */
+bool ota_busy(void)
+{
+    return s_busy || (s_ended_ms && now_ms() - s_ended_ms < QUIET_MS);
+}
 
 const char *ota_running_slot(void)
 {

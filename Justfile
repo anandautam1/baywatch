@@ -84,6 +84,10 @@ docs:
 docs-serve: docs
     uv run --no-project --python 3.15 python -m http.server 8000 -d docs/_build/html
 
+# Web page maker: just ui build | test | layout | random | shots (apps/tools/ui_maker/README.md)
+ui *args:
+    uv run -q apps/tools/ui_maker/ui_maker.py {{args}}
+
 # Remove build output (forces a full rebuild)
 clean:
     rm -rf build build-host build-model docs/_build
