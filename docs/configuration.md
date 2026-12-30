@@ -1,5 +1,8 @@
 # Configuration
 
+This page covers the camera. The desk hub (`apps/desk`) has its own options:
+{doc}`desk`.
+
 Options live in `main/Kconfig.projbuild` (`just menuconfig` → **Baywatch**).
 Defaults for the build are in `sdkconfig.defaults`; per-machine overrides,
 including Wi-Fi credentials, go in the git-ignored `sdkconfig.local`. Both are

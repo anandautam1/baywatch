@@ -1,0 +1,159 @@
+menu "Baywatch Desk"
+
+    menu "Features (compile-time switches)"
+        config DESK_WEB
+            bool "Web page and JSON API on port 80"
+            default y
+            help
+                The page at http://baywatch-desk.local/: live height, Stop,
+                presets, desk choice. On in every preset, Matter included.
+
+        config DESK_MDNS
+            bool "mDNS name (<hostname>.local)"
+            default y
+            help
+                Uses the ESP-IDF mdns component. In the Matter build the
+                same component also serves Matter's discovery
+                (CONFIG_USE_MINIMAL_MDNS=n), so the page keeps its name.
+
+        config DESK_OLED
+            bool "SSD1306 128x64 OLED over I2C"
+            default n
+
+        config DESK_MATTER
+            bool "Matter over Wi-Fi (Window Covering)"
+            default n
+            help
+                Milestone 2. Build with `just desk-build matter`, which adds
+                sdkconfig.matter and the esp-matter SDK. Off in the plain
+                build so it always works without Matter.
+
+        config DESK_MATTER_CM_AS_LUX
+            bool "Also report the height as a Light Sensor (fake lux = cm)"
+            depends on DESK_MATTER
+            default n
+            help
+                Matter has no height-in-cm type, so 72 cm is reported as
+                72 lux. The unit is fake: apps will say "lux".
+
+        config DESK_BOOT_RESET
+            bool "Factory reset by holding BOOT (GPIO 0)"
+            default y
+
+        config DESK_RESET_HOLD_S
+            int "Hold BOOT this long for a factory reset (s)"
+            depends on DESK_BOOT_RESET
+            range 3 30
+            default 8
+    endmenu
+
+    menu "Wi-Fi"
+        config BAYWATCH_STA_SSID
+            string "Camera's Wi-Fi SSID (read from the camera's sdkconfig.local)"
+            default ""
+            help
+                Lets the desk reuse the camera's git-ignored sdkconfig.local
+                without copying the credentials: just desk-build adds
+                ../../sdkconfig.local when apps/desk/sdkconfig.local does not
+                exist. Leave empty and set DESK_STA_SSID instead if the desk
+                should join a different network.
+
+        config BAYWATCH_STA_PASSWORD
+            string "Camera's Wi-Fi password"
+            default ""
+
+        config DESK_STA_SSID
+            string "Home Wi-Fi SSID (empty: access point only)"
+            default BAYWATCH_STA_SSID
+            help
+                Put real credentials in apps/desk/sdkconfig.local
+                (git-ignored), never in sdkconfig.defaults. Defaults to the
+                camera's network.
+
+        config DESK_STA_PASSWORD
+            string "Home Wi-Fi password"
+            default BAYWATCH_STA_PASSWORD
+
+        config DESK_AP_PASSWORD
+            string "Access point password (8+ chars, empty: open)"
+            default "standingdesk"
+            help
+                The access point is called BAYWATCH-DESK-XXXX.
+
+        config DESK_HOSTNAME
+            string "mDNS hostname"
+            default "baywatch-desk"
+            help
+                http://<hostname>.local. Not "baywatch": that is the camera.
+
+        config DESK_HTTP_CLIENTS
+            int "Open HTTP connections at most"
+            range 3 10
+            default 7
+    endmenu
+
+    menu "Desk limits and moves"
+        config DESK_MIN_MM
+            int "Lowest target, mm above the floor"
+            range 300 1500
+            default 680
+            help
+                Every target is clamped to DESK_MIN_MM..DESK_MAX_MM. The
+                defaults sit inside an IKEA IDASEN's own range (about 620 to
+                1270 mm) with margin. Set them for your desk.
+
+        config DESK_MAX_MM
+            int "Highest target, mm above the floor"
+            range 400 2000
+            default 1200
+
+        config DESK_SIT_MM
+            int "Sit preset until one is saved (mm)"
+            default 720
+
+        config DESK_STAND_MM
+            int "Stand preset until one is saved (mm)"
+            default 1100
+
+        config DESK_BASE_MM
+            int "Base height override, mm (0: read it from the desk)"
+            range 0 1500
+            default 0
+            help
+                Height of the desk top at its lowest point. 0 reads it from
+                the desk (DPG command 0x81). POST /calibrate stores a
+                tape-measure correction in NVS, which wins over this.
+
+        config DESK_FALLBACK_BASE_MM
+            int "Base height if the desk does not report one (mm)"
+            range 300 1500
+            default 620
+
+        config DESK_MOVE_TIMEOUT_S
+            int "Stop any move after this long (s)"
+            range 5 120
+            default 30
+
+        config DESK_RESEND_MS
+            int "Write the target again every (ms)"
+            range 100 800
+            default 300
+            help
+                The reference projects use 200 and 400 ms. If the writes
+                stop, the desk stops by itself after about a second.
+    endmenu
+
+    menu "OLED"
+        depends on DESK_OLED
+        config DESK_OLED_SDA
+            int "SDA GPIO"
+            default 21
+        config DESK_OLED_SCL
+            int "SCL GPIO"
+            default 22
+        config DESK_OLED_ADDR
+            hex "I2C address"
+            default 0x3C
+    endmenu
+
+endmenu

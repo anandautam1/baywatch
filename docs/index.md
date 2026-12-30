@@ -22,6 +22,7 @@ resources
 system-model
 motion
 lights
+desk
 web-api
 configuration
 software-factory

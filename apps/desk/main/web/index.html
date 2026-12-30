@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baywatch Desk</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f4f2; --fg:#1b1b1b; --card:#fff; --mute:#777;
+          --accent:#2463eb; --stop:#d22; --ok:#1a8a3a; --warn:#b26b00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141414; --fg:#eee; --card:#1f1f1f; --mute:#999; --accent:#6a9bff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:480px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.1rem; margin:0 0 12px; display:flex; justify-content:space-between; align-items:center; }
+  .pill { font-size:.8rem; padding:2px 10px; border-radius:99px; background:var(--mute); color:#fff; }
+  .pill.ok { background:var(--ok); } .pill.warn { background:var(--warn); }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:12px; }
+  #height { font-size:5rem; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; line-height:1.1; }
+  #height small { font-size:1.6rem; font-weight:400; color:var(--mute); }
+  #moving { text-align:center; min-height:1.5em; color:var(--mute); }
+  #moving.on { color:var(--accent); font-weight:600; }
+  .off #height { color:var(--mute); font-size:2rem; padding:1.5rem 0; }
+  button { font:inherit; border:0; border-radius:12px; padding:14px; background:var(--accent); color:#fff; width:100%; cursor:pointer; }
+  button:disabled { opacity:.4; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); padding:8px; }
+  #stop { background:var(--stop); font-size:1.6rem; font-weight:700; padding:22px; margin-bottom:12px; }
+  .row { display:flex; gap:8px; margin-bottom:8px; }
+  .row > * { flex:1; }
+  input { font:inherit; padding:12px; border-radius:12px; border:1px solid var(--mute); background:transparent; color:inherit; width:100%; }
+  .muted { color:var(--mute); font-size:.85rem; }
+  #err { color:var(--stop); font-size:.9rem; min-height:1.2em; }
+  ul { list-style:none; padding:0; margin:8px 0 0; } li { margin:6px 0; }
+  details summary { cursor:pointer; color:var(--mute); }
+</style>
+</head>
+<body>
+<main id="app" class="off">
+  <h1>Baywatch Desk <span id="state" class="pill">…</span></h1>
+
+  <div class="card">
+    <div id="height">desk disconnected</div>
+    <div id="moving"></div>
+  </div>
+
+  <button id="stop">STOP</button>
+
+  <div class="card">
+    <div class="row">
+      <button data-preset="sit" class="act">Sit <span id="sit"></span></button>
+      <button data-preset="stand" class="act">Stand <span id="stand"></span></button>
+    </div>
+    <div class="row">
+      <input id="target" type="number" inputmode="decimal" step="0.5" placeholder="Height in cm">
+      <button id="go" class="act">Go</button>
+    </div>
+    <div class="muted" id="limits"></div>
+    <div id="err"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Presets, desk and calibration</summary>
+      <div class="row" style="margin-top:10px">
+        <button class="secondary act" data-save="sit">Save height as sit</button>
+        <button class="secondary act" data-save="stand">Save height as stand</button>
+      </div>
+      <div class="row">
+        <input id="cal" type="number" inputmode="decimal" step="0.1" placeholder="Tape measure now, cm">
+        <button id="calgo" class="secondary act">Calibrate</button>
+      </div>
+      <p class="muted" id="desk"></p>
+      <button id="scan" class="secondary">Scan for desks</button>
+      <ul id="found"></ul>
+      <p class="muted" id="sys"></p>
+    </details>
+  </div>
+  <p class="muted">No login: keep this on your home network only. The desk's own collision
+    detection stays in charge; this page adds no collision detection.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const cm = (mm) => (mm / 10).toFixed(1);
+let last = null, timer = null;
+
+// Every action is a JSON POST (no GET setters, no CORS): see docs/desk.md.
+async function post(path, body) {
+  $('err').textContent = '';
+  try {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) $('err').textContent = j.error || ('HTTP ' + r.status);
+  } catch (e) { $('err').textContent = 'no connection to the desk hub'; }
+  poll();
+}
+
+function render(s) {
+  last = s;
+  const on = s.connected && s.height_mm !== null;
+  $('app').className = on ? '' : 'off';
+  const st = $('state');
+  st.textContent = s.state.replace('_', ' ');
+  st.className = 'pill ' + (on ? 'ok' : (s.state === 'pairing' ? 'warn' : ''));
+  if (on) {
+    $('height').innerHTML = cm(s.height_mm) + '<small> cm</small>';
+  } else {
+    $('height').textContent = s.state === 'no_desk' ? 'no desk chosen' :
+      s.state === 'pairing' ? 'pairing: press the desk’s pairing button' : 'desk disconnected';
+  }
+  const mv = $('moving');
+  if (on && s.moving) {
+    mv.textContent = (s.target_mm > s.height_mm ? '▲ ' : '▼ ') + 'moving to ' + cm(s.target_mm) + ' cm';
+    mv.className = 'on';
+  } else if (on && s.speed !== 0) {
+    mv.textContent = (s.speed > 0 ? '▲' : '▼') + ' moving (desk buttons)'; mv.className = 'on';
+  } else {
+    mv.textContent = on && s.last_stop !== 'none' ? 'last move: ' + s.last_stop.replace('_', ' ') : '';
+    mv.className = '';
+  }
+  document.querySelectorAll('.act').forEach((b) => (b.disabled = !on));
+  $('sit').textContent = cm(s.presets.sit_mm);
+  $('stand').textContent = cm(s.presets.stand_mm);
+  $('limits').textContent = 'Limits ' + cm(s.limits.min_mm) + '–' + cm(s.limits.max_mm) +
+    ' cm; base ' + cm(s.base_mm) + ' cm (' + s.base_source + ')';
+  $('desk').textContent = s.desk.chosen ? 'Desk: ' + (s.desk.name || '?') + ' ' + s.desk.addr : 'No desk chosen yet.';
+  if (s.error && !on) $('err').textContent = s.error;
+  $('sys').textContent = 'Wi-Fi ' + s.wifi.mode + ' ' + s.wifi.ssid + ' ' + s.wifi.ip +
+    ' · heap ' + s.free_heap + ' (min ' + s.min_free_heap + ')' + (s.matter ? ' · Matter on' : '');
+  $('scan').disabled = s.scanning;
+  $('scan').textContent = s.scanning ? 'Scanning…' : 'Scan for desks';
+}
+
+async function poll() {
+  clearTimeout(timer);
+  try {
+    const r = await fetch('/status', { cache: 'no-store' });
+    render(await r.json());
+    if (last.scanning || !last.desk.chosen) listDesks();
+  } catch (e) {
+    $('app').className = 'off';
+    $('height').textContent = 'hub unreachable';
+    $('state').textContent = 'offline'; $('state').className = 'pill';
+  }
+  // ~500 ms while moving or scanning, 2 s when idle (socket budget: docs/desk.md)
+  const fast = last && (last.moving || last.speed !== 0 || last.scanning);
+  timer = setTimeout(poll, fast ? 500 : 2000);
+}
+
+async function listDesks() {
+  const r = await fetch('/scan', { cache: 'no-store' });
+  const j = await r.json();
+  const ul = $('found');
+  ul.innerHTML = '';
+  j.desks.forEach((d) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.className = 'secondary';
+    b.textContent = (d.name || 'unnamed') + ' ' + d.addr + ' (' + d.rssi + ' dBm, by ' + d.found_by + ')';
+    b.onclick = () => post('/desk', { addr: d.addr });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+
+$('stop').onclick = () => post('/stop', {});
+document.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => post('/move', { preset: b.dataset.preset })));
+document.querySelectorAll('[data-save]').forEach((b) => (b.onclick = () => post('/presets', { save: b.dataset.save })));
+$('go').onclick = () => {
+  const v = parseFloat($('target').value);
+  if (!isNaN(v)) post('/move', { height_mm: Math.round(v * 10) });
+};
+$('calgo').onclick = () => {
+  const v = parseFloat($('cal').value);
+  if (!isNaN(v) && confirm('Set the current height to ' + v + ' cm?')) post('/calibrate', { height_mm: Math.round(v * 10) });
+};
+$('scan').onclick = () => post('/scan', {}).then(listDesks);
+poll();
+</script>
+</body>
+</html>
