@@ -109,7 +109,7 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           idf.py -B "build-${{ matrix.preset }}" size
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desk-${{ matrix.preset }}
           path: |
@@ -150,7 +150,7 @@ jobs:
           if grep -E "/project/(apps/desk/main|components)/[^ ]+:[0-9]+:[0-9]+: warning:" build.log; then
             echo "::error::compiler warnings in project code"; exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desk-matter
           path: |
